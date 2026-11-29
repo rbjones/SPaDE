@@ -9,20 +9,20 @@ from typing import List, Tuple, Optional, Union
 class EncodingDecodingABC(ABC):
     """
     Abstract Base Class for Encoding/Decoding module.
-    Handles escaping of null bytes and encoding of primitives.
+    Handles ESC/END byte escaping and encoding of primitives.
     """
     @abstractmethod
     def encode_bytes(self, data: bytes) -> bytes:
         """
-        Encodes a byte sequence into a null-terminated byte sequence with escaping.
-        Binary 1 is used as escape character (only if needed).
+        Encodes a byte sequence into an END-terminated byte sequence.
+        ESC is used as the escape character (only if needed).
         """
         pass
 
     @abstractmethod
     def decode_bytes(self, data: bytes) -> bytes:
         """
-        Decodes a null-terminated byte sequence (excluding the null terminator)
+        Decodes an END-terminated byte sequence payload (excluding END)
         back into the original byte sequence, handling escapes.
         """
         pass

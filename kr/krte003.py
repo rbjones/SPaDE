@@ -14,21 +14,20 @@ class TestEncodingDecoding(unittest.TestCase):
 
     def test_escape_unescape(self):
         # Test cases: (raw, escaped_content)
-        # Note: encode_bytes adds \0 at end, so we check that separately or strip it
+        # Note: encode_bytes adds END at end, so we check that separately or strip it
         cases = [
             (b'hello', b'hello'),
-            (b'\x00', b'\x01\x00'),
-            (b'\x01', b'\x01\x01'),
-            (b'\x00\x01', b'\x01\x00\x01\x01'),
-            (b'a\x00b\x01c', b'a\x01\x00b\x01c'),
-            # New optimization tests
-            (b'\x01\x02', b'\x01\x02'), # 1 followed by 2 -> no escape
-            (b'\x01\x00', b'\x01\x01\x01\x00'), # 1 followed by 0 -> escape 1, escape 0
-            (b'\x01\x01', b'\x01\x01\x01\x01'), # 1 followed by 1 -> escape 1, escape 1
+            (b'\xff', b'\xfe\xff'),
+            (b'\xfe', b'\xfe\xfe'),
+            (b'\xff\xfe', b'\xfe\xff\xfe\xfe'),
+            (b'a\xffb\xfec', b'a\xfe\xffb\xfec'),
+            (b'\xfe\x02', b'\xfe\x02'),
+            (b'\xfe\xff', b'\xfe\xfe\xfe\xff'),
+            (b'\xfe\xfe', b'\xfe\xfe\xfe\xfe'),
         ]
         for raw, expected_content in cases:
             encoded = self.ed.encode_bytes(raw)
-            self.assertEqual(encoded, expected_content + b'\x00')
+            self.assertEqual(encoded, expected_content + b'\xff')
             
             decoded = self.ed.decode_bytes(expected_content)
             self.assertEqual(decoded, raw)
@@ -36,12 +35,12 @@ class TestEncodingDecoding(unittest.TestCase):
     def test_unescape_errors(self):
         # Unexpected end of data after escape
         with self.assertRaises(ValueError):
-            self.ed.decode_bytes(b'\x01')
+            self.ed.decode_bytes(b'\xfe')
 
     def test_sequence_list_errors(self):
         # Unexpected end of data after escape in sequence list
         with self.assertRaises(ValueError):
-            self.ed.decode_sequence_list(b'\x01')
+            self.ed.decode_sequence_list(b'\xfe')
 
     def test_integer_encoding(self):
         cases = [
@@ -58,39 +57,16 @@ class TestEncodingDecoding(unittest.TestCase):
 
     def test_sequence_list(self):
         # List of [b'A', b'B']
-        # NTBS(A) = b'A\0'
-        # NTBS(B) = b'B\0'
-        # Concat = b'A\0B\0'
-        # Encoded = Escape(Concat) + \0
-        # Escape(A\0B\0) = A \1\0 B \1\0
-        
         seqs = [b'A', b'B']
         encoded_list = self.ed.encode_sequence_list(seqs)
-        # Expected: b'A\x01\x00B\x01\x00' (Note: encode_sequence_list returns payload, not NTBS wrapped)
-        # Wait, encode_sequence_list calls encode_bytes for each item.
-        # encode_bytes(A) -> A\0.
-        # encode_bytes(B) -> B\0.
-        # Result is concatenation.
-        # So result is b'A\x00B\x00'.
-        # Wait, my implementation of encode_sequence_list:
-        # out.extend(self.encode_bytes(seq))
-        # encode_bytes returns escaped + \0.
-        # So yes, b'A\0B\0'.
-        
-        # BUT, LowLevelIO will escape this result when writing.
-        # So if I pass this to decode_sequence_list, it expects the payload (b'A\0B\0').
-        
-        self.assertEqual(encoded_list, b'A\x00B\x00')
+        self.assertEqual(encoded_list, b'A\xffB\xff')
         decoded = self.ed.decode_sequence_list(encoded_list)
         self.assertEqual(decoded, seqs)
         
         # Test with special chars
-        seqs = [b'\x00', b'\x01']
-        # encode_bytes(b'\x00') -> b'\x01\x00\x00'
-        # encode_bytes(b'\x01') -> b'\x01\x01\x00'
-        # Concat: b'\x01\x00\x00\x01\x01\x00'
+        seqs = [b'\xff', b'\xfe']
         encoded_list = self.ed.encode_sequence_list(seqs)
-        self.assertEqual(encoded_list, b'\x01\x00\x00\x01\x01\x00')
+        self.assertEqual(encoded_list, b'\xfe\xff\xff\xfe\xfe\xff')
         decoded = self.ed.decode_sequence_list(encoded_list)
         self.assertEqual(decoded, seqs)
 
@@ -112,11 +88,10 @@ class TestLowLevelIO(unittest.TestCase):
         self.assertTrue(os.path.exists(self.repo_path))
         
         # Check content: Version 1 encoded.
-        # 1 -> b'\x01'.
-        # NTBS(b'\x01') -> b'\x01\x01\x00'. (1 escapes to 1 1).
+        # 1 -> b'\x01', followed by END 255.
         with open(self.repo_path, 'rb') as f:
             content = f.read()
-        self.assertEqual(content, b'\x01\x01\x00')
+        self.assertEqual(content, b'\x01\xff')
 
     def test_write_read(self):
         self.io.open_new_repository(self.repo_path)
@@ -190,7 +165,7 @@ class TestLowLevelIO(unittest.TestCase):
     def test_read_corrupt_file(self):
         # Create file with EOF after escape
         with open(self.repo_path, 'wb') as f:
-            f.write(b'\x01') # Escape char then EOF
+            f.write(b'\xfe') # Escape char then EOF
             
         with self.assertRaises(ValueError):
             self.io.open_existing_repository_read(self.repo_path)
@@ -281,7 +256,7 @@ class TestSExpressions(unittest.TestCase):
         # We can manually write bytes to IO.
         empty_seq = self.io.write_byte_sequence(self.sexp.encoding.encode_sequence_list([]))
         # Wait, encode_sequence_list([]) returns b''.
-        # write_byte_sequence(b'') -> writes b'\x00' (escaped empty + null).
+        # write_byte_sequence(b'') -> writes b'\xff' (empty data plus END).
         # read_byte_sequence -> returns b''.
         # read_sexpression(seq) -> decode_sequence_list(b'') -> [].
         # parts = []. Raises ValueError "Empty S-expression payload".

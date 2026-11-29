@@ -81,6 +81,28 @@ new_conjecture (["Iterate1_induction_thm"], ⌜
             P il ins (Iterate1 sm (il, ins))⌝);
 ```
 
+```sml
+set_goal([], ⌜
+    ∀ (sm:'i OPT × 's → 's × 'o LIST)
+      (P:'i LIST → 's → 's × 'o LIST → BOOL) ⦁
+        (∀ (ins:'s) ⦁ P [] ins (sm (Undefined, ins)))
+      ∧ (∀ (fi:'i) (il:'i LIST) (ins:'s) ⦁
+            let (ns, nol) = sm (Value fi, ins)
+            in  let (fs, to) = Iterate1 sm (il, ns)
+                in  P il ns (fs, to)
+                    ⇒ P (Cons fi il) ins (fs, nol @ to))
+      ⇒ ∀ (il:'i LIST) (ins:'s) ⦁
+            P il ins (Iterate1 sm (il, ins))⌝);
+a (REPEAT ∀_tac THEN strip_tac THEN ∀_tac);
+a (list_induction_tac ⌜il⌝);
+a (asm_rewrite_tac [get_spec ⌜Iterate1⌝]);
+a (REPEAT ∀_tac THEN asm_rewrite_tac [get_spec ⌜Iterate1⌝, let_def]);
+a (list_spec_nth_asm_tac 2 [⌜x⌝, ⌜il⌝, ⌜ins⌝]);
+a (spec_nth_asm_tac 2 ⌜Fst (sm (Value x, ins))⌝);
+a (GET_NTH_ASM_T 2 (ante_tac o rewrite_rule [let_def]) THEN asm_rewrite_tac [pair_clauses]);
+val Iterate1_induction_thm = save_pop_thm "Iterate1_induction_thm";
+```
+
 ## Type Aliases
 
 SPaDE (and the version of ProofPower we are working with) are not tied to single byte representations of characters.
@@ -92,8 +114,8 @@ We therefore prefer to think of the type CHAR as a single byte and STRING as a s
 For concision, we will use the abbreviations B and BS.
 
 In order to represent structured entities in SPaDE, we make use of an algorithm to pack multiple byte sequences into a single byte sequence.
-This is done by using a zero byte (null) to mark the end of each constituent byte sequence.
-Since the sequences might contain zero bytes themselves, an escape byte (1) is used to indicate that the following byte should be interpreted literally rather than as a terminator.
+This is done by using the byte named `END` to mark the end of each constituent byte sequence.
+Since the sequences might contain `END` bytes themselves, the byte named `ESC` is used to indicate that the following byte should be interpreted literally rather than as a terminator.
 
 When a string is converted to be suitable for concatenation in that way, with a null terminator added and escape characters inserted as needed, we call it a null-terminated byte string and use the acronym NTBS (though this will not be a HOL type).
 When several such NTBS are concatenated together we may use the acronym NTBSS for the result.
@@ -107,28 +129,46 @@ declare_type_abbrev ("B", [], ⌜:CHAR⌝);
 declare_type_abbrev ("BS", [], ⌜:CHAR LIST⌝);
 ```
 
+The packing constants are natural-number values which select the corresponding character values:
+
+```sml
+ⓈHOLCONST
+│   END : ℕ
+├──────
+│   END = 255
+■
+```
+
+```sml
+ⓈHOLCONST
+│   ESC : ℕ
+├──────
+│   ESC = 254
+■
+```
+
 ## Packing and Unpacking
 
 We refer to the process of converting BS to null-terminated byte strings (NTBS) and concatenated null-terminated byte strings (NTBSS) as packing, and the reverse process as unpacking.
 The algorithms for packing and unpacking are as follows.
 
-On packing, every byte `0` is written as the two bytes `1 0`. A byte `1` that precedes `0`, precedes `1`, or is the last byte of the input, is written as the two bytes `1 1`. A byte `1` that precedes any other byte is copied unchanged. Every other byte is copied. The byte `0` is then written at the end.
+On packing, every byte `END` is written as the two bytes `ESC END`. A byte `ESC` that precedes `END`, precedes `ESC`, or is the last byte of the input, is written as the two bytes `ESC ESC`. A byte `ESC` that precedes any other byte is copied unchanged. Every other byte is copied. The byte `END` is then written at the end.
 
-On unpacking, bytes are read until an unescaped `0`. An escape that precedes `0` contributes a `0`. An escape that precedes `1` contributes a `1`. An escape that precedes any other byte contributes both bytes. The terminating `0` is discarded. The bytes after it are the remainder.
+On unpacking, bytes are read until an unescaped `END`. An escape that precedes `END` contributes an `END`. An escape that precedes `ESC` contributes an `ESC`. An escape that precedes any other byte contributes both bytes. The terminating `END` is discarded. The bytes after it are the remainder.
 
-The same cases, written as the bytes of the encoded content and then the terminating `0`:
+The same cases, written as the bytes of the encoded content and then the terminating `END`:
 
 | Input bytes | Encoded bytes, including the terminator |
 | --- | --- |
-| (empty) | `0` |
-| `hello` | `hello` `0` |
-| `0` | `1 0` `0` |
-| `1` | `1 1` `0` |
-| `0 1` | `1 0` `1 1` `0` |
-| `1 2` | `1 2` `0` |
-| `1 0` | `1 1` `1 0` `0` |
-| `1 1` | `1 1` `1 1` `0` |
-| `a 0 b 1 c` | `a` `1 0` `b` `1` `c` `0` |
+| (empty) | `END` |
+| `hello` | `hello` `END` |
+| `END` | `ESC END` `END` |
+| `ESC` | `ESC ESC` `END` |
+| `END ESC` | `ESC END` `ESC ESC` `END` |
+| `ESC 2` | `ESC 2` `END` |
+| `ESC END` | `ESC ESC` `ESC END` `END` |
+| `ESC ESC` | `ESC ESC` `ESC ESC` `END` |
+| `a END b ESC c` | `a` `ESC END` `b` `ESC` `c` `END` |
 
 An NTBSS is the concatenation of zero or more NTBS.
 
@@ -141,11 +181,11 @@ To formally define the conversion from BS to NTBS, we introduce the function `mk
 │   ∀(bopt:B OPT) (esc:BOOL) ⦁
 │        mk_NTBS_step (bopt, esc) =
 │           if esc
-│           then    if ValueOf bopt = AbsChar 0 ∨ ValueOf bopt = AbsChar 1
-│                   then (F, [AbsChar 1; AbsChar 1; ValueOf bopt])
+│           then    if ValueOf bopt = AbsChar END ∨ ValueOf bopt = AbsChar ESC
+│                   then (F, [AbsChar ESC; AbsChar ESC; ValueOf bopt])
 │                   else (F, [ValueOf bopt])
-│           else    if bopt = Value(AbsChar 1)
-│                   then (T, [AbsChar 1])
+│           else    if bopt = Value(AbsChar ESC)
+│                   then (T, [AbsChar ESC])
 │                   else (F, [ValueOf bopt])
 ■
 ```
@@ -184,7 +224,7 @@ set_goal([], ⌜∀(bs:BS)⦁ ¬ mk_NTBS bs = []⌝);
 a (rewrite_tac [get_spec ⌜mk_NTBS⌝] THEN strip_tac);
 a (strip_asm_tac (∀_elim ⌜bs⌝ list_cases_thm)
     THEN (asm_rewrite_tac ((map get_spec [⌜Iterate1⌝, ⌜mk_NTBS_step⌝])@[let_def])));
-a (cases_tac ⌜x = AbsChar 1⌝ THEN asm_rewrite_tac[get_spec ⌜$@:BS LIST → BS LIST → BS LIST⌝]);
+a (cases_tac ⌜x = AbsChar ESC⌝ THEN asm_rewrite_tac[get_spec ⌜$@:BS LIST → BS LIST → BS LIST⌝]);
 val mk_NTBS_not_empty_thm = save_pop_thm "mk_NTBS_not_empty_thm";
 ```
 
@@ -217,12 +257,12 @@ Unpacking an NTBSS can be done using the `dest_NTBSS` function, which iterativel
 │   if bopt = Undefined
 │   then ((esc, pbs), [])
 │   else if esc
-│   then    if ValueOf bopt = AbsChar 0 ∨ ValueOf bopt = AbsChar 1
+│   then    if ValueOf bopt = AbsChar END ∨ ValueOf bopt = AbsChar ESC
 │           then ((esc, pbs @ [ValueOf bopt]), [])
-│           else ((esc, pbs @ [AbsChar 1; ValueOf bopt]), [])
-│   else if ValueOf bopt = AbsChar 0
+│           else ((esc, pbs @ [AbsChar ESC; ValueOf bopt]), [])
+│   else if ValueOf bopt = AbsChar END
 │   then ((F, []), [pbs])
-│   else if ValueOf bopt = AbsChar 1
+│   else if ValueOf bopt = AbsChar ESC
 │   then ((T, pbs), [])
 │   else ((F, pbs), [])
 ■
@@ -455,7 +495,7 @@ new_conjecture (["T_ex_prim_rec_thm"], ⌜
 
 The range of `pack_list` is in bijection with `STRING LIST`. It is not in bijection with the free algebra. A list of arbitrary byte sequences includes lists whose elements are not themselves representations of T-expressions.
 
-The representation of `mk_T_ex (s, ts)` is `pack_list` applied to the label `s` followed by the representations of the elements of `ts`. The set of representations is the inductive subset of `STRING` generated from that clause. It is non-empty: the representation of `mk_T_ex ([], [])` is `pack_bytes []`, the one-byte string whose only byte is `0`.
+The representation of `mk_T_ex (s, ts)` is `pack_list` applied to the label `s` followed by the representations of the elements of `ts`. The set of representations is the inductive subset of `STRING` generated from that clause. It is non-empty: the representation of `mk_T_ex ([], [])` is `pack_bytes []`, the one-byte string whose only byte is `END`.
 
 The type `T_ex` is introduced as that subset. `mk_T_ex` and `dest_T_ex` are the constructor and its inverse on the new type. The existence of the subset, and the proof that the constructor is a bijection onto it, are the part of this theory that goes beyond the packing functions already coded in `kr/`.
 

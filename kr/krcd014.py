@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from typing import List, Optional
 
 from kr.krcd008 import EncodingDecodingABC, LowLevelIOABC
-from kr.krcd009 import EncodingDecoding
+from kr.krcd009 import END, ESC, EncodingDecoding
 
 
 @dataclass
@@ -73,8 +73,8 @@ class TExpressions:
         terminated = False
         while i < len(payload):
             byte = payload[i]
-            i += 2 if byte == 1 else 1
-            terminated = byte == 0
+            i += 2 if byte == ESC else 1
+            terminated = byte == END
         if not terminated or i > len(payload):
             raise ValueError("Unterminated T-expression record")
 

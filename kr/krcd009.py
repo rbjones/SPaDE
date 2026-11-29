@@ -7,6 +7,10 @@ from typing import List, Tuple, Optional, Union, BinaryIO
 from kr.krcd008 import EncodingDecodingABC, LowLevelIOABC, SExpressionsABC
 
 
+END = 255
+ESC = 254
+
+
 class StaleCacheError(Exception):
     pass
 
@@ -14,51 +18,45 @@ class StaleCacheError(Exception):
 class EncodingDecoding(EncodingDecodingABC):
     def _escape(self, data: bytes) -> bytes:
         """
-        Helper to escape 0 as 1 0 and 1 as 1 1.
-        Optimization: 1 is only escaped if it precedes 0 or 1.
+        Escape END as ESC END.
+        Escape ESC if it precedes END or ESC, or if it is last.
         """
         out = bytearray()
         n = len(data)
         for i, b in enumerate(data):
-            if b == 0:
-                out.extend(b'\x01\x00')
-            elif b == 1:
-                # Check next byte
+            if b == END:
+                out.extend(bytes((ESC, END)))
+            elif b == ESC:
                 if i + 1 < n:
                     next_b = data[i + 1]
-                    if next_b == 0 or next_b == 1:
-                        out.extend(b'\x01\x01')
+                    if next_b == END or next_b == ESC:
+                        out.extend(bytes((ESC, ESC)))
                     else:
                         out.append(b)
                 else:
-                    # End of data. Will be followed by terminator (0).
-                    # So 1 must be escaped to distinguish from 1 0 (escaped 0).
-                    out.extend(b'\x01\x01')
+                    out.extend(bytes((ESC, ESC)))
             else:
                 out.append(b)
         return bytes(out)
 
     def _unescape(self, data: bytes) -> bytes:
-        """Helper to unescape 1 0 to 0 and 1 1 to 1."""
+        """Unescape ESC END to END, ESC ESC to ESC, and ESC other to ESC other."""
         out = bytearray()
         i = 0
         n = len(data)
         while i < n:
             b = data[i]
-            if b == 1:
+            if b == ESC:
                 i += 1
                 if i >= n:
-                    # Should not happen in valid stream
                     raise ValueError("Unexpected end of data after escape")
                 next_b = data[i]
-                if next_b == 0:
-                    out.append(0)
-                elif next_b == 1:
-                    out.append(1)
+                if next_b == END:
+                    out.append(END)
+                elif next_b == ESC:
+                    out.append(ESC)
                 else:
-                    # "When preceding a byte other than 0 or 1,
-                    # binary 1 does not function as an escape"
-                    out.append(1)
+                    out.append(ESC)
                     out.append(next_b)
             else:
                 out.append(b)
@@ -67,14 +65,13 @@ class EncodingDecoding(EncodingDecodingABC):
 
     def encode_bytes(self, data: bytes) -> bytes:
         """
-        Encodes a byte sequence into a null-terminated byte sequence with escaping.
-        Returns escaped_data + b'\0'.
+        Encodes a byte sequence into an END-terminated byte sequence.
         """
-        return self._escape(data) + b'\x00'
+        return self._escape(data) + bytes((END,))
 
     def decode_bytes(self, data: bytes) -> bytes:
         """
-        Decodes a null-terminated byte sequence (excluding the null terminator)
+        Decodes an END-terminated byte sequence payload (excluding END)
         back into the original byte sequence.
         """
         return self._unescape(data)
@@ -82,8 +79,7 @@ class EncodingDecoding(EncodingDecodingABC):
     def encode_integer(self, value: int) -> bytes:
         """
         Encodes a positive integer to bytes (Big Endian).
-        Note: The 'null-terminated' aspect is handled by the caller
-        (LowLevelIO or encode_sequence_list).
+        The END terminator is handled by the caller.
         """
         # Calculate minimum bytes needed
         if value == 0:
@@ -100,7 +96,7 @@ class EncodingDecoding(EncodingDecodingABC):
     def encode_sequence_list(self, sequences: List[bytes]) -> bytes:
         """
         Encodes a list of byte sequences into a single byte sequence.
-        Each sequence is converted to NTBS (escaped + \0) and concatenated.
+        Each sequence is converted to NTBS and concatenated.
         """
         out = bytearray()
         for seq in sequences:
@@ -110,7 +106,6 @@ class EncodingDecoding(EncodingDecodingABC):
     def decode_sequence_list(self, data: bytes) -> List[bytes]:
         """
         Decodes a payload (which is a concatenation of NTBSs) into a list of byte sequences.
-        Cannot use simple split because 0 might appear in escape sequences (1 0).
         """
         sequences = []
         current_seq = bytearray()
@@ -119,35 +114,21 @@ class EncodingDecoding(EncodingDecodingABC):
 
         while i < n:
             b = data[i]
-            if b == 1:
-                # Escape sequence start
+            if b == ESC:
                 current_seq.append(b)
                 i += 1
                 if i >= n:
                     raise ValueError("Unexpected end of data after escape in sequence list")
                 current_seq.append(data[i])
-            elif b == 0:
-                # Terminator
+            elif b == END:
                 sequences.append(self.decode_bytes(bytes(current_seq)))
                 current_seq = bytearray()
             else:
                 current_seq.append(b)
             i += 1
 
-        # If data ended with 0, current_seq is empty and we successfully added the last item.
-        # If data did NOT end with 0 (which shouldn't happen for valid NTBS concatenation),
-        # we might have leftover bytes.
-        # But encode_sequence_list always adds \0 at the end of each item.
-        # So valid data should end with \0.
-        # If current_seq is not empty here, it means the last item was not terminated.
         if len(current_seq) > 0:
-            # This implies malformed data or missing terminator
-            # But for robustness, maybe we assume implicit termination?
-            # No, strict NTBS requires terminator.
-            # However, split() logic would have ignored trailing empty string.
-            # Let's raise error or ignore?
-            # Given the strict format, let's assume valid data ends in 0.
-            pass
+            raise ValueError("Unterminated byte sequence in sequence list")
 
         return sequences
 
@@ -222,7 +203,7 @@ class LowLevelIO(LowLevelIOABC):
             raise ValueError("Not open for reading")
 
         assert self._file is not None
-        # Read until unescaped 0
+        # Read until unescaped END
         buffer = bytearray()
         while True:
             b = self._file.read(1)
@@ -231,21 +212,21 @@ class LowLevelIO(LowLevelIOABC):
 
             byte_val = b[0]
 
-            if byte_val == 1:
+            if byte_val == ESC:
                 # Escape
                 next_b = self._file.read(1)
                 if not next_b:
                     raise ValueError("Unexpected EOF after escape")
 
                 nb_val = next_b[0]
-                if nb_val == 0:
-                    buffer.append(0)
-                elif nb_val == 1:
-                    buffer.append(1)
+                if nb_val == END:
+                    buffer.append(END)
+                elif nb_val == ESC:
+                    buffer.append(ESC)
                 else:
-                    buffer.append(1)
+                    buffer.append(ESC)
                     buffer.append(nb_val)
-            elif byte_val == 0:
+            elif byte_val == END:
                 # Terminator
                 break
             else:

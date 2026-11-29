@@ -105,11 +105,11 @@ class TestTExpressions(unittest.TestCase):
     def test_malformed_records(self):
         leaf = self.trees.write_node(b"leaf", [])
         records = [
-            b"", b"missing terminator", b"label\x00trailing", b"label\x00\x01",
-            b"label\x00\x01\x00", b"label\x00\x00",
-            self.encoding.encode_sequence_list([b"label", b"\x00"]),
-            self.encoding.encode_sequence_list([b"label", b"\x00\x01"]),
+            b"", b"missing terminator", b"label\xfftrailing",
+            b"label\xff\xfe", b"label\xff\xff", b"label\xfe\xfe",
             self.encoding.encode_sequence_list([b"label", b"\xff"]),
+            self.encoding.encode_sequence_list([b"label", b"\xfe"]),
+            self.encoding.encode_sequence_list([b"label", b"\x02"]),
         ]
         for record in records:
             with self.subTest(record=record):
@@ -147,9 +147,9 @@ class TestTExpressions(unittest.TestCase):
 
     def test_version_collision_fails_explicitly(self):
         self.io.close_repository()
-        self.io.open_new_repository(self.path, version=512)
+        self.io.open_new_repository(self.path, version=255)
         with self.assertRaisesRegex(ValueError, "collides"):
-            self.trees.write_node(b"\x02", [])
+            self.trees.write_node(b"", [])
 
 
 if __name__ == "__main__":
