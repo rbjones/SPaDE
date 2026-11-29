@@ -117,7 +117,8 @@ In order to represent structured entities in SPaDE, we make use of an algorithm 
 This is done by using the byte named `END` to mark the end of each constituent byte sequence.
 Since the sequences might contain `END` bytes themselves, the byte named `ESC` is used to indicate that the following byte should be interpreted literally rather than as a terminator.
 
-When a string is converted to be suitable for concatenation in that way, with a null terminator added and escape characters inserted as needed, we call it a null-terminated byte string and use the acronym NTBS (though this will not be a HOL type).
+When a string is converted to be suitable for concatenation in that way, with an `END` terminator added and escape characters inserted as needed, we call it an NTBS (though this will not be a HOL type).
+The name originally stood for null-terminated byte string; `END` is no longer null.
 When several such NTBS are concatenated together we may use the acronym NTBSS for the result.
 An NTBSS is not an NTBS, but the packing algorithm can be applied to convert it into an NTBS.
 NTBS and NTBSS are kinds of byte sequences which are not coextensive with the type BS, but the collection obtained by starting from the empty set and repeating a construction which yields an NTBSS will be used as representation for the type T_ex (short for T-expression) which this document defines. 
@@ -147,9 +148,26 @@ The packing constants are natural-number values which select the corresponding c
 ■
 ```
 
+```sml
+val end_char_rep_thm = rewrite_rule [get_spec ⌜IsCharRep⌝, less_conv ⌜255 < 256⌝]
+    (∀_elim ⌜255⌝ (∧_right_elim (get_spec ⌜AbsChar⌝)));
+val esc_char_rep_thm = rewrite_rule [get_spec ⌜IsCharRep⌝, less_conv ⌜254 < 256⌝]
+    (∀_elim ⌜254⌝ (∧_right_elim (get_spec ⌜AbsChar⌝)));
+set_goal([], ⌜¬ AbsChar END = AbsChar ESC⌝);
+a (rewrite_tac [get_spec ⌜END⌝, get_spec ⌜ESC⌝]
+    THEN LEMMA_T ⌜RepChar (AbsChar 255) = 255 ∧ RepChar (AbsChar 254) = 254⌝ asm_tac);
+a (rewrite_tac [end_char_rep_thm, esc_char_rep_thm]);
+a (asm_prove_tac [ℕ_eq_conv ⌜255 = 254⌝]);
+a (cases_tac ⌜AbsChar 255 = AbsChar 254⌝ THEN asm_rewrite_tac [ℕ_eq_conv ⌜255 = 254⌝]);
+a (GET_NTH_ASM_T 1 (fn th => asm_tac (rewrite_rule [th, esc_char_rep_thm] end_char_rep_thm)));
+a (asm_fc_tac [ℕ_eq_conv ⌜254 = 255⌝]);
+val END_ESC_distinct_thm = save_pop_thm "END_ESC_distinct_thm";
+val ESC_END_distinct_thm = conv_rule (RAND_C eq_sym_conv) END_ESC_distinct_thm;
+```
+
 ## Packing and Unpacking
 
-We refer to the process of converting BS to null-terminated byte strings (NTBS) and concatenated null-terminated byte strings (NTBSS) as packing, and the reverse process as unpacking.
+We refer to the process of converting BS to terminated byte strings (NTBS) and concatenated terminated byte strings (NTBSS) as packing, and the reverse process as unpacking.
 The algorithms for packing and unpacking are as follows.
 
 On packing, every byte `END` is written as the two bytes `ESC END`. A byte `ESC` that precedes `END`, precedes `ESC`, or is the last byte of the input, is written as the two bytes `ESC ESC`. A byte `ESC` that precedes any other byte is copied unchanged. Every other byte is copied. The byte `END` is then written at the end.
@@ -173,6 +191,7 @@ The same cases, written as the bytes of the encoded content and then the termina
 An NTBSS is the concatenation of zero or more NTBS.
 
 To formally define the conversion from BS to NTBS, we introduce the function `mk_NTBS_step` which handles one byte at a time, and `mk_NTBS` which iterates this step over the entire byte sequence.
+When its state is true, the step has already emitted an `ESC` for the preceding input byte and must determine whether that `ESC` needs to be escaped.
 
 ```sml
 ⓈHOLCONST
@@ -180,13 +199,21 @@ To formally define the conversion from BS to NTBS, we introduce the function `mk
 ├──────
 │   ∀(bopt:B OPT) (esc:BOOL) ⦁
 │        mk_NTBS_step (bopt, esc) =
-│           if esc
-│           then    if ValueOf bopt = AbsChar END ∨ ValueOf bopt = AbsChar ESC
-│                   then (F, [AbsChar ESC; AbsChar ESC; ValueOf bopt])
-│                   else (F, [ValueOf bopt])
-│           else    if bopt = Value(AbsChar ESC)
-│                   then (T, [AbsChar ESC])
-│                   else (F, [ValueOf bopt])
+│           if bopt = Undefined
+│           then if esc
+│                then (F, [AbsChar ESC; AbsChar END])
+│                else (F, [AbsChar END])
+│           else if esc
+│           then if ValueOf bopt = AbsChar ESC
+│                then (T, [AbsChar ESC; AbsChar ESC])
+│                else if ValueOf bopt = AbsChar END
+│                     then (F, [AbsChar ESC; AbsChar ESC; AbsChar END])
+│                     else (F, [ValueOf bopt])
+│           else if ValueOf bopt = AbsChar ESC
+│                then (T, [AbsChar ESC])
+│                else if ValueOf bopt = AbsChar END
+│                     then (F, [AbsChar ESC; AbsChar END])
+│                     else (F, [ValueOf bopt])
 ■
 ```
 
@@ -198,7 +225,32 @@ To formally define the conversion from BS to NTBS, we introduce the function `mk
 ■
 ```
 
-The following function packs a list of byte sequences into a single byte sequence by first converting each to null terminated form and then concatenating them.
+The following theorems check the terminator and escape cases in the encoding table, including an escape before an ordinary byte.
+
+```sml
+set_goal([], ⌜
+    mk_NTBS [] = [AbsChar END]
+  ∧ mk_NTBS [AbsChar END] = [AbsChar ESC; AbsChar END; AbsChar END]
+  ∧ mk_NTBS [AbsChar ESC] = [AbsChar ESC; AbsChar ESC; AbsChar END]
+  ∧ mk_NTBS [AbsChar ESC; AbsChar END] =
+        [AbsChar ESC; AbsChar ESC; AbsChar ESC; AbsChar END; AbsChar END]
+  ∧ mk_NTBS [AbsChar ESC; AbsChar ESC] =
+        [AbsChar ESC; AbsChar ESC; AbsChar ESC; AbsChar ESC; AbsChar END]⌝);
+a (rewrite_tac (map get_spec [⌜mk_NTBS⌝, ⌜Iterate1⌝, ⌜mk_NTBS_step⌝,
+    ⌜$@:BS → BS → BS⌝] @ [let_def, END_ESC_distinct_thm, ESC_END_distinct_thm]));
+val mk_NTBS_examples_thm = save_pop_thm "mk_NTBS_examples_thm";
+```
+
+```sml
+set_goal([], ⌜∀x:B ⦁ ¬ x = AbsChar ESC ∧ ¬ x = AbsChar END
+    ⇒ mk_NTBS [AbsChar ESC; x] = [AbsChar ESC; x; AbsChar END]⌝);
+a (REPEAT strip_tac THEN asm_rewrite_tac (map get_spec
+    [⌜mk_NTBS⌝, ⌜Iterate1⌝, ⌜mk_NTBS_step⌝, ⌜$@:BS → BS → BS⌝]
+    @ [let_def, END_ESC_distinct_thm, ESC_END_distinct_thm]));
+val mk_NTBS_escape_ordinary_thm = save_pop_thm "mk_NTBS_escape_ordinary_thm";
+```
+
+The following function packs a list of byte sequences into a single byte sequence by first converting each to terminated form and then concatenating them.
 This is what we are calling an NTBSS.
 It is not an NTBS (unless the list contains exactly one byte sequence).
 
@@ -225,6 +277,7 @@ a (rewrite_tac [get_spec ⌜mk_NTBS⌝] THEN strip_tac);
 a (strip_asm_tac (∀_elim ⌜bs⌝ list_cases_thm)
     THEN (asm_rewrite_tac ((map get_spec [⌜Iterate1⌝, ⌜mk_NTBS_step⌝])@[let_def])));
 a (cases_tac ⌜x = AbsChar ESC⌝ THEN asm_rewrite_tac[get_spec ⌜$@:BS LIST → BS LIST → BS LIST⌝]);
+a (cases_tac ⌜x = AbsChar END⌝ THEN asm_rewrite_tac[get_spec ⌜$@:BS LIST → BS LIST → BS LIST⌝]);
 val mk_NTBS_not_empty_thm = save_pop_thm "mk_NTBS_not_empty_thm";
 ```
 
@@ -233,18 +286,7 @@ new_conjecture (["OneOne_mk_NTBSS_thm"],
     ⌜OneOne mk_NTBSS⌝);
 ```
 
-```
-stop;
-set_goal([], ⌜OneOne mk_NTBSS⌝);
-a (rewrite_tac(map get_spec [⌜OneOne⌝, ⌜mk_NTBSS⌝, ⌜mk_NTBS⌝, ⌜Flatten⌝]));
-a (REPEAT ∀_tac);
-a (lemma_tac ⌜⌝)
-a (list_induction_tac ⌜x1⌝);
-(* *** Goal "1" *** *)
-a (rewrite_tac(map get_spec [⌜Map⌝, ⌜mk_NTBS⌝, ⌜mk_NTBS_a⌝, ⌜Flatten⌝]));
-a (lemma_tac ⌜Map ⌝);
-get_spec ⌜Map⌝;
-```
+This is proved below using the unpacking function.
 
 Unpacking an NTBSS can be done using the `dest_NTBSS` function, which iteratively applies `dest_NTBSS_step` to extract each NTBS and any residual bytes.
 
@@ -258,13 +300,13 @@ Unpacking an NTBSS can be done using the `dest_NTBSS` function, which iterativel
 │   then ((esc, pbs), [])
 │   else if esc
 │   then    if ValueOf bopt = AbsChar END ∨ ValueOf bopt = AbsChar ESC
-│           then ((esc, pbs @ [ValueOf bopt]), [])
-│           else ((esc, pbs @ [AbsChar ESC; ValueOf bopt]), [])
+│           then ((F, pbs @ [ValueOf bopt]), [])
+│           else ((F, pbs @ [AbsChar ESC; ValueOf bopt]), [])
 │   else if ValueOf bopt = AbsChar END
 │   then ((F, []), [pbs])
 │   else if ValueOf bopt = AbsChar ESC
 │   then ((T, pbs), [])
-│   else ((F, pbs), [])
+│   else ((F, pbs @ [ValueOf bopt]), [])
 ■
 ```
 
@@ -283,20 +325,76 @@ The residue is partly decoded and if it ends with an escape character that chara
 new_conjecture(["dest_mk_NTBSS_lemma"], ⌜∀bss:BS LIST⦁ dest_NTBSS (mk_NTBSS bss) = ((F, []) , bss)⌝);
 ```
 
-```
-set_goal([], ⌜∀bss:BS LIST⦁ dest_NTBSS (mk_NTBSS bss) = ((F, []) , bss)⌝);
-a (strip_tac THEN rewrite_tac (map get_spec [⌜dest_NTBSS⌝, ⌜mk_NTBSS⌝, ⌜Iterate1⌝,⌜Flatten⌝]));
-a (strip_asm_tac (∀_elim ⌜bss:BS LIST⌝ list_cases_thm)
-    THEN TRY (asm_rewrite_tac (map get_spec [⌜dest_NTBSS⌝, ⌜dest_NTBSS_step⌝, ⌜mk_NTBSS⌝, ⌜Iterate1⌝,⌜Flatten⌝])));
-stop;
+The inverse proof uses list append laws and a stronger invariant.
+In that invariant, a true escape state means the encoder has already emitted an `ESC` which the decoder has yet to resolve.
+The remainder after the encoded byte sequence is arbitrary.
 
+```sml
+set_goal([], ⌜∀l:'a LIST ⦁ l @ [] = l⌝);
+a (∀_tac THEN list_induction_tac ⌜l:'a LIST⌝ THEN asm_rewrite_tac [append_def]);
+val ntbs_append_nil_thm = save_pop_thm "ntbs_append_nil_thm";
+
+set_goal([], ⌜∀ (l1:'a LIST) (l2:'a LIST) (l3:'a LIST) ⦁
+    (l1 @ l2) @ l3 = l1 @ (l2 @ l3)⌝);
+a (REPEAT ∀_tac THEN list_induction_tac ⌜l1:'a LIST⌝ THEN asm_rewrite_tac [append_def]);
+val ntbs_append_assoc_thm = save_pop_thm "ntbs_append_assoc_thm";
+```
+
+```sml
+set_goal([], ⌜∀ (bs:BS) (esc:BOOL) (pbs:BS) (rest:BS) ⦁
+    Iterate1 dest_NTBSS_step
+        (Snd (Iterate1 mk_NTBS_step (bs, esc)) @ rest, (esc, pbs))
+    = (let (state, out) = Iterate1 dest_NTBSS_step (rest, (F, []))
+       in (state, Cons ((if esc then pbs @ [AbsChar ESC] else pbs) @ bs) out))⌝);
+a (∀_tac THEN list_induction_tac ⌜bs:BS⌝);
+a (REPEAT ∀_tac THEN cases_tac ⌜esc:BOOL⌝ THEN asm_rewrite_tac
+    (map get_spec [⌜Iterate1⌝, ⌜mk_NTBS_step⌝, ⌜dest_NTBSS_step⌝, ⌜$@:BS → BS → BS⌝]
+    @ [let_def, END_ESC_distinct_thm, ntbs_append_nil_thm]));
+a (REPEAT ∀_tac THEN cases_tac ⌜esc:BOOL⌝
+    THEN cases_tac ⌜x = AbsChar ESC⌝ THEN cases_tac ⌜x = AbsChar END⌝);
+a (GET_NTH_ASM_T 2 (fn th => asm_tac (rewrite_rule [th] (asm_rule ⌜x = AbsChar END⌝)))
+    THEN GET_NTH_ASM_T 1 (asm_tac o eq_sym_rule) THEN asm_fc_tac [END_ESC_distinct_thm]);
+val ntbs_inverse_tac = asm_rewrite_tac
+    (map get_spec [⌜Iterate1⌝, ⌜mk_NTBS_step⌝, ⌜dest_NTBSS_step⌝, ⌜$@:BS → BS → BS⌝]
+    @ [let_def, pair_clauses, END_ESC_distinct_thm, ESC_END_distinct_thm,
+       ntbs_append_nil_thm, ntbs_append_assoc_thm]);
+a (ntbs_inverse_tac THEN TRY (rewrite_tac [let_def, pair_clauses]));
+a (ntbs_inverse_tac THEN TRY (rewrite_tac [let_def, pair_clauses]));
+a (ntbs_inverse_tac THEN TRY (rewrite_tac [let_def, pair_clauses]));
+a (GET_NTH_ASM_T 2 (fn th => asm_tac (rewrite_rule [th] (asm_rule ⌜x = AbsChar END⌝)))
+    THEN GET_NTH_ASM_T 1 (asm_tac o eq_sym_rule) THEN asm_fc_tac [END_ESC_distinct_thm]);
+a (ntbs_inverse_tac THEN TRY (rewrite_tac [let_def, pair_clauses]));
+a (ntbs_inverse_tac THEN TRY (rewrite_tac [let_def, pair_clauses]));
+a (ntbs_inverse_tac THEN TRY (rewrite_tac [let_def, pair_clauses]));
+val NTBS_step_inverse_thm = save_pop_thm "NTBS_step_inverse_thm";
+```
+
+```sml
+set_goal([], ⌜∀bss:BS LIST⦁ dest_NTBSS (mk_NTBSS bss) = ((F, []), bss)⌝);
+a (∀_tac THEN list_induction_tac ⌜bss:BS LIST⌝);
+a (rewrite_tac (map get_spec [⌜dest_NTBSS⌝, ⌜dest_NTBSS_step⌝,
+    ⌜mk_NTBSS⌝, ⌜Flatten⌝, ⌜Map⌝, ⌜Iterate1⌝]));
+a (∀_tac THEN rewrite_tac (map get_spec [⌜dest_NTBSS⌝, ⌜mk_NTBSS⌝,
+    ⌜Flatten⌝, ⌜Map⌝, ⌜mk_NTBS⌝] @ [NTBS_step_inverse_thm, let_def, pair_clauses, append_def]));
+a (GET_NTH_ASM_T 1 (asm_tac o rewrite_rule [get_spec ⌜dest_NTBSS⌝, get_spec ⌜mk_NTBSS⌝])
+    THEN asm_rewrite_tac []);
+val dest_mk_NTBSS_lemma = save_pop_thm "dest_mk_NTBSS_lemma";
+```
+
+```sml
+set_goal([], ⌜OneOne mk_NTBSS⌝);
+a (rewrite_tac [get_spec ⌜OneOne⌝] THEN REPEAT strip_tac);
+a (GET_NTH_ASM_T 1 (fn th =>
+    asm_tac (rewrite_rule [dest_mk_NTBSS_lemma] (app_fun_rule ⌜dest_NTBSS⌝ th)))
+    THEN asm_rewrite_tac []);
+val OneOne_mk_NTBSS_thm = save_pop_thm "OneOne_mk_NTBSS_thm";
 ```
 
 ## Representing T-expressions
 
 T-expressions will be represented (before type abstraction) as byte strings, but only those byte strings which can be reached by repeated application of the T-expression constructor starting from the empty list of T-expressions.
 That they are reachable in this way is essential to the principle of induction without which proving general properties about T-expressions would not be possible.
-The construction always yields an NTBSS, and therefore any byte sequence which does not end in an unescaped null cannot be the representation of a T-expression.
+The construction always yields an NTBSS, and therefore any byte sequence which does not end in an unescaped `END` cannot be the representation of a T-expression.
 
 A T-expression may be thought of as a constructor in an abstract syntax, or more generally as an element in an inductively defined set or free algebra.
 The construction takes a single byte sequence which might be the name of the constructor in the abstract syntax, and a finite list of T-expressions which would then represent the constituents of the constructed expression.
@@ -423,24 +521,69 @@ save_cs_∃_thm(pop_thm());
 ■
 ```
 
-The following definition is a place-holder for the actual definition of the constructor and destructor over the new type T_ex.
-This is sufficient to allow the new Type T_ex to be introduced and and used in subsequent definitions, but will need to be replaced with a fuller definitions before proofs are attempted.
+The following specification states that the destructor is a left inverse of the constructor.
+The witnesses used below establish consistency using the representation functions, but the architectural specification does not require that particular representation.
 
 For concision in the presentation of T-expressions the alias `T` is introduced for the constructor `mk_T_ex`, this is effectively overloading the name already used for the BOOLean truth value, but since the latter is not a function, ambiguity is unlikely to arise.
 
+The representation-level constructor has a left inverse, and it preserves the set of T-expression representations when applied to a list of represented T-expressions.
+These properties provide witnesses for the consistency of the placeholder specification.
+
+```sml
+set_goal([], ⌜∀(bs:BS) (bl:BS LIST)⦁
+    dest_T_ex_rep (mk_T_ex_rep (bs, bl)) = (bs, bl)⌝);
+a (rewrite_tac [get_spec ⌜mk_T_ex_rep⌝, dest_mk_NTBSS_lemma, let_def,
+    pair_clauses, get_spec ⌜Hd⌝, get_spec ⌜Tl⌝]);
+val dest_mk_T_ex_rep_thm = save_pop_thm "dest_mk_T_ex_rep_thm";
 ```
-stop;
-set_flag("pp_show_HOL_types", true);
+
+```sml
+set_goal([], ⌜∀(ts:T_ex LIST) (s:BS SET)⦁
+    (∀t⦁ rep_T_ex t ∈ s) ⇒ ∀x⦁ x ∈⋎L Map rep_T_ex ts ⇒ x ∈ s⌝);
+a (∀_tac THEN list_induction_tac ⌜ts:T_ex LIST⌝
+    THEN asm_rewrite_tac (map get_spec [⌜Map⌝, ⌜$∈⋎L⌝])
+    THEN REPEAT strip_tac THEN TRY (asm_fc_tac []));
+a (spec_nth_asm_tac 3 ⌜x:T_ex⌝ THEN asm_rewrite_tac []);
+a (spec_nth_asm_tac 1 ⌜x':BS⌝ THEN asm_rewrite_tac []);
+val rep_map_membership_thm = pop_thm();
+
+set_goal([], ⌜∀(bs:BS) (ts:T_ex LIST)⦁
+    is_T_ex_rep (mk_T_ex_rep (bs, Map rep_T_ex ts))⌝);
+a (rewrite_tac [get_spec ⌜is_T_ex_rep⌝] THEN REPEAT strip_tac
+    THEN list_spec_nth_asm_tac 1 [⌜bs:BS⌝, ⌜Map rep_T_ex ts⌝]
+    THEN swap_asm_concl_tac ⌜¬ List2Set (Map rep_T_ex ts) ⊆ s⌝
+    THEN rewrite_tac (map get_spec [⌜$⊆⌝, ⌜$∈⋎L⌝, ⌜List2Set⌝]));
+a (ante_tac (∀_elim ⌜s:BS SET⌝ (∀_elim ⌜ts:T_ex LIST⌝ rep_map_membership_thm)));
+a (strip_tac);
+a (swap_asm_concl_tac ⌜¬ rep_T_ex t ∈ s⌝
+    THEN asm_tac (∀_elim ⌜t:T_ex⌝
+        (∧_right_elim (∧_right_elim (∧_right_elim (get_spec ⌜rep_T_ex⌝))))));
+a (GET_NTH_ASM_T 1 (asm_tac o rewrite_rule (map get_spec [⌜is_T_ex_rep⌝, ⌜$⋂⌝]))
+    THEN spec_nth_asm_tac 1 ⌜s:BS SET⌝);
+a (list_spec_nth_asm_tac 8 [⌜e:BS⌝, ⌜el:BS LIST⌝] THEN asm_rewrite_tac []);
+val T_ex_rep_closure_thm = save_pop_thm "T_ex_rep_closure_thm";
+
+set_goal([], ⌜∀ts:T_ex LIST⦁ Map abs_T_ex (Map rep_T_ex ts) = ts⌝);
+a (∀_tac THEN list_induction_tac ⌜ts:T_ex LIST⌝
+    THEN asm_rewrite_tac [get_spec ⌜Map⌝, get_spec ⌜rep_T_ex⌝]);
+val abs_rep_map_thm = pop_thm();
+```
+
+```sml
 set_goal([], ⌜
     ∃(mk_T_ex : BS × T_ex LIST → T_ex) (dest_T_ex : T_ex → BS × T_ex LIST)⦁
     (∀ sxs⦁ dest_T_ex (mk_T_ex sxs) = sxs)⌝);
-a (strip_asm_tac T_ex_type_defn_lemma);
-a (∃_tac ⌜abs⌝ THEN ∃_tac ⌜rep⌝ THEN REPEAT strip_tac
-    THEN TRY (asm_rewrite_tac[]));
-a (asm_fc_tac[]);
+a (∃_tac ⌜λp:BS × T_ex LIST⦁
+        abs_T_ex (mk_T_ex_rep (Fst p, Map rep_T_ex (Snd p)))⌝
+    THEN ∃_tac ⌜λt:T_ex⦁
+        (Fst (dest_T_ex_rep (rep_T_ex t)),
+         Map abs_T_ex (Snd (dest_T_ex_rep (rep_T_ex t))))⌝);
+a (rewrite_tac [get_spec ⌜rep_T_ex⌝, T_ex_rep_closure_thm,
+    dest_mk_T_ex_rep_thm, pair_clauses, abs_rep_map_thm]);
+a (rewrite_tac [rewrite_rule [get_spec ⌜rep_T_ex⌝] T_ex_rep_closure_thm,
+    dest_mk_T_ex_rep_thm, pair_clauses, abs_rep_map_thm]);
 save_cs_∃_thm(pop_thm());
 ```
-
 
 ```sml
 ⓈHOLCONST
@@ -458,7 +601,7 @@ The set of representatives is then the closure of the empty set under the constr
 The set of all byte sequences is thus closed, and therefore ensures that the closure exists and is a subset of that set (the type BS).
 
 The new type can therefore be introduced as the intersection of the closed sets, together with the proof of non-emptiness.
-The previously defined constructor and destructor over the representatives can then be lifted to the new type, and the required properties proved using the results on the representation type.
+The previously defined constructor and destructor over the representatives can be lifted to the new type to establish consistency of the specification.
 
 ## Induction and Recursion over T-expressions
 
@@ -495,11 +638,11 @@ new_conjecture (["T_ex_prim_rec_thm"], ⌜
 
 The range of `pack_list` is in bijection with `STRING LIST`. It is not in bijection with the free algebra. A list of arbitrary byte sequences includes lists whose elements are not themselves representations of T-expressions.
 
-The representation of `mk_T_ex (s, ts)` is `pack_list` applied to the label `s` followed by the representations of the elements of `ts`. The set of representations is the inductive subset of `STRING` generated from that clause. It is non-empty: the representation of `mk_T_ex ([], [])` is `pack_bytes []`, the one-byte string whose only byte is `END`.
+The consistency witnesses represent a constructed T-expression by applying `mk_NTBSS` to the label followed by the representations of its elements. The set of representations is the inductive subset of `STRING` generated from that clause. It is non-empty: the witness for a constructor applied to `([], [])` has the one-byte representation whose only byte is `END`.
 
-The type `T_ex` is introduced as that subset. `mk_T_ex` and `dest_T_ex` are the constructor and its inverse on the new type. The existence of the subset, and the proof that the constructor is a bijection onto it, are the part of this theory that goes beyond the packing functions already coded in `kr/`.
+The type `T_ex` is introduced as that subset. The specification of `mk_T_ex` and `dest_T_ex` states that the latter is a left inverse of the former, without requiring the implementation to use the representation chosen for the witnesses.
 
-The consistency mechanism in [tlcd002.md](tlcd002.md) is available when a specification paragraph states one of these properties and the automatic prover does not discharge it. The witness is defined first, the existence theorem is saved with `save_cs_∃_thm`, and the result will then be picked up in proof contexts which include 'savedthm_cs_∃_proof' including the SPaDEroot proof context.
+The consistency mechanism in [tlcd002.md](tlcd002.md) is available when a specification paragraph states one of these properties and the automatic prover does not discharge it. An existence theorem is proved and saved with `save_cs_∃_thm`, and the result is then picked up in proof contexts which include 'savedthm_cs_∃_proof', including the SPaDEroot proof context.
 
 ## Historical Note
 
