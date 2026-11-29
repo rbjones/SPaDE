@@ -88,6 +88,8 @@ The second with the architecture and fundamental core of the deductive intellige
 - [tlad015.md](./tlad015.md) - SPaDE Universality and Reflexion in Practice
 - [tlad016.md](./tlad016.md) - ASN1 Generic Abstract Syntax
 - [tlad017.md](./tlad017.md) - Multilingual Aspects of SPaDE
+- [tlad018.md](./tlad018.md) - ASDL as the Basis for SpaGL
+- [tlad019.md](./tlad019.md) - Language Generic Features in SPaDE
 
 ## Formal Specifications
 
