@@ -28,7 +28,7 @@ The specification is to be undertaken in the following stages:
 5. [Induction and Recursion over T-expressions](#induction-and-recursion-over-t-expressions) Proving that the constructor (mk_T_ex) is OneOne, that the destructor (dest_T_ex) is a left inverse of the constructor and that the type T_ex satisfies the induction principle.
 
 ```sml
-new_SPaDE_theory ("T_ex", "SPaDEroot", []);
+new_SPaDE_theory ("T_ex", "SPaDEroot", ["wfrel"]);
 force_new_pc "'T_ex";
 set_pc "SPaDEroot";
 ```
@@ -755,6 +755,49 @@ val T_ex_INDUCTION_T = GEN_INDUCTION_T T_ex_induction_thm;
 val T_ex_induction_tactic = gen_induction_tac T_ex_induction_thm;
 ```
 
+For recursion, the immediate-child relation is well-founded by T-expression induction. The `wfrel` theory supplies a fixed-point theorem for functionals respecting a well-founded relation. The following list congruence lemma establishes the locality needed to apply it.
+
+```sml
+set_goal([], ⌜∀ (ts:T_ex LIST) (f:T_ex → 'a) (g:T_ex → 'a)⦁
+    (∀t⦁ t ∈⋎L ts ⇒ f t = g t) ⇒ Map f ts = Map g ts⌝);
+a (∀_tac THEN list_induction_tac ⌜ts:T_ex LIST⌝);
+a (rewrite_tac [get_spec ⌜Map⌝]);
+a (REPEAT ∀_tac THEN rewrite_tac [get_spec ⌜Map⌝, get_spec ⌜$∈⋎L⌝]
+    THEN REPEAT strip_tac);
+a (asm_prove_tac []);
+a (list_spec_nth_asm_tac 2 [⌜f:T_ex → 'a⌝, ⌜g:T_ex → 'a⌝]
+    THEN asm_prove_tac []);
+val T_ex_Map_cong_thm = save_pop_thm "T_ex_Map_cong_thm";
+```
+
+```sml
+set_goal([], ⌜well_founded (λx y:T_ex⦁ x ∈⋎L Snd (dest_T_ex y))⌝);
+a (rewrite_tac [get_spec ⌜well_founded⌝]);
+a (REPEAT strip_tac);
+a (T_ex_induction_tactic ⌜x:T_ex⌝);
+a (spec_nth_asm_tac 2 ⌜mk_T_ex (bs, xs)⌝);
+a (GET_NTH_ASM_T 2 (asm_tac o rewrite_rule [dest_mk_T_ex_thm, pair_clauses])
+    THEN asm_prove_tac []);
+val T_ex_child_wf_thm = save_pop_thm "T_ex_child_wf_thm";
+```
+
+```sml
+set_goal([], ⌜∀ (step:BS → T_ex LIST → 'a LIST → 'a)⦁
+    (λ(g:T_ex → 'a) (t:T_ex)⦁
+        step (Fst (dest_T_ex t)) (Snd (dest_T_ex t))
+            (Map g (Snd (dest_T_ex t))))
+    respects (λx y:T_ex⦁ x ∈⋎L Snd (dest_T_ex y))⌝);
+a (rewrite_tac [get_spec ⌜$respects⌝] THEN REPEAT strip_tac);
+a (lemma_tac ⌜Map g (Snd (dest_T_ex x)) = Map h (Snd (dest_T_ex x))⌝);
+a (bc_tac [T_ex_Map_cong_thm] THEN REPEAT strip_tac);
+a (spec_nth_asm_tac 2 ⌜t:T_ex⌝);
+a (asm_tac (all_simple_β_rule (list_∀_elim
+    [⌜λu v:T_ex⦁ u ∈⋎L Snd (dest_T_ex v)⌝, ⌜t:T_ex⌝, ⌜x:T_ex⌝]
+    (get_thm "tc" "tc_incr_thm"))) THEN all_asm_fc_tac []);
+a (asm_rewrite_tac []);
+val T_ex_step_respects_thm = save_pop_thm "T_ex_step_respects_thm";
+```
+
 The following recursion theorem allows the step function to use both the children and their recursively computed results. It is stated over the abstract type, independently of its representation.
 
 ```sml
@@ -765,7 +808,59 @@ new_conjecture (["T_ex_prim_rec_thm"], ⌜
                 f (mk_T_ex (bs, ts)) = step bs ts (Map f ts)⌝);
 ```
 
-For specifications that distinguish empty and nonempty child lists, the following pattern splits the constructor clause. Its step function can use the head and tail as well as their recursive results. It should follow from the general recursion theorem.
+Existence follows from the fixed-point theorem; uniqueness follows by T-expression induction.
+
+```sml
+set_goal([], ⌜∀ (step:BS → T_ex LIST → 'a LIST → 'a)⦁
+    ∃ (f:T_ex → 'a)⦁ ∀ (bs:BS) (ts:T_ex LIST)⦁
+        f (mk_T_ex (bs, ts)) = step bs ts (Map f ts)⌝);
+a (∀_tac);
+a (strip_asm_tac (⇒_elim (list_∀_elim
+    [⌜λ(g:T_ex → 'a) (t:T_ex)⦁
+        step (Fst (dest_T_ex t)) (Snd (dest_T_ex t))
+            (Map g (Snd (dest_T_ex t)))⌝,
+     ⌜λx y:T_ex⦁ x ∈⋎L Snd (dest_T_ex y)⌝] (get_thm "wfrel" "fixp_thm1"))
+    (∧_intro T_ex_child_wf_thm
+        (∀_elim ⌜step:BS → T_ex LIST → 'a LIST → 'a⌝ T_ex_step_respects_thm))));
+a (∃_tac ⌜g:T_ex → 'a⌝);
+a (REPEAT ∀_tac);
+a (GET_NTH_ASM_T 1 (asm_tac o app_arg_rule ⌜mk_T_ex (bs, ts)⌝));
+a (GET_NTH_ASM_T 1 (accept_tac o eq_sym_rule o
+    rewrite_rule [dest_mk_T_ex_thm, pair_clauses]));
+val T_ex_rec_exists_thm = save_pop_thm "T_ex_rec_exists_thm";
+```
+
+```sml
+set_goal([], ⌜∀ (step:BS → T_ex LIST → 'a LIST → 'a)
+    (f:T_ex → 'a) (g:T_ex → 'a)⦁
+    (∀bs ts⦁ f (mk_T_ex (bs, ts)) = step bs ts (Map f ts))
+  ∧ (∀bs ts⦁ g (mk_T_ex (bs, ts)) = step bs ts (Map g ts))
+  ⇒ f = g⌝);
+a (REPEAT ∀_tac THEN strip_tac THEN rewrite_tac [ext_thm] THEN ∀_tac);
+a (T_ex_induction_tactic ⌜x:T_ex⌝);
+a (list_spec_nth_asm_tac 3 [⌜bs:BS⌝, ⌜xs:T_ex LIST⌝]);
+a (list_spec_nth_asm_tac 3 [⌜bs:BS⌝, ⌜xs:T_ex LIST⌝]);
+a (lemma_tac ⌜Map f xs = Map g xs⌝ THEN1
+    (bc_tac [T_ex_Map_cong_thm] THEN asm_prove_tac []));
+a (asm_rewrite_tac []);
+val T_ex_rec_unique_thm = save_pop_thm "T_ex_rec_unique_thm";
+```
+
+```sml
+set_goal([], ⌜∀ (step:BS → T_ex LIST → 'a LIST → 'a)⦁
+    ∃⋎1 (f:T_ex → 'a)⦁ ∀ (bs:BS) (ts:T_ex LIST)⦁
+        f (mk_T_ex (bs, ts)) = step bs ts (Map f ts)⌝);
+a (∀_tac THEN strip_asm_tac
+    (∀_elim ⌜step:BS → T_ex LIST → 'a LIST → 'a⌝ T_ex_rec_exists_thm));
+a (∃⋎1_tac ⌜f:T_ex → 'a⌝ THEN1 asm_rewrite_tac []);
+a (REPEAT strip_tac);
+a (asm_tac (list_∀_elim [⌜step:BS → T_ex LIST → 'a LIST → 'a⌝,
+    ⌜f:T_ex → 'a⌝, ⌜f':T_ex → 'a⌝] T_ex_rec_unique_thm));
+a (asm_prove_tac []);
+val T_ex_prim_rec_thm = save_pop_thm "T_ex_prim_rec_thm";
+```
+
+For specifications that distinguish empty and nonempty child lists, the following pattern splits the constructor clause. Its step function can use the head and tail as well as their recursive results. It follows from the general recursion theorem by cases on the child list.
 
 ```sml
 new_conjecture (["T_ex_list_prim_rec_thm"], ⌜
@@ -778,7 +873,32 @@ new_conjecture (["T_ex_list_prim_rec_thm"], ⌜
                     step bs tx txs (f tx) (Map f txs))⌝);
 ```
 
-The quantifiers for each clause occur within its conjunct, as required by ProofPower's clausal-definition theorem evaluator. Once proved, the theorems can be registered with `add_∃_cd_thms [T_ex_list_prim_rec_thm, T_ex_prim_rec_thm] "'T_ex"` before that context is committed. The split pattern precedes the general pattern because the general constructor pattern can also match split clauses. In an isolated test using the conjectures as assumptions, the existence conversion handled representative clauses of both forms in this order; the reverse order failed on the split clauses. Further `HOLCONST` forms should be tested once the theorems have been proved.
+```sml
+set_goal([], ⌜∀ (base:BS → 'a)
+    (step:BS → T_ex → T_ex LIST → 'a → 'a LIST → 'a)⦁
+    ∃⋎1 (f:T_ex → 'a)⦁
+        (∀ (bs:BS)⦁ f (mk_T_ex (bs, [])) = base bs)
+      ∧ (∀ (bs:BS) (tx:T_ex) (txs:T_ex LIST)⦁
+            f (mk_T_ex (bs, Cons tx txs)) =
+                step bs tx txs (f tx) (Map f txs))⌝);
+a (REPEAT ∀_tac);
+a (strip_asm_tac (∀_elim
+    ⌜λ(bs:BS) (ts:T_ex LIST) (ys:'a LIST)⦁
+        if ts = [] then base bs
+        else step bs (Hd ts) (Tl ts) (Hd ys) (Tl ys)⌝
+    T_ex_prim_rec_thm));
+a (∃⋎1_tac ⌜f:T_ex → 'a⌝ THEN1
+    asm_rewrite_tac (map get_spec [⌜Map⌝, ⌜Hd⌝, ⌜Tl⌝]));
+a (REPEAT strip_tac);
+a (GET_NTH_ASM_T 3 (bc_thm_tac o ∀_elim ⌜f':T_ex → 'a⌝));
+a (REPEAT ∀_tac);
+a (strip_asm_tac (∀_elim ⌜ts:T_ex LIST⌝ list_cases_thm));
+a (asm_rewrite_tac (map get_spec [⌜Map⌝, ⌜Hd⌝, ⌜Tl⌝]));
+a (asm_rewrite_tac (map get_spec [⌜Map⌝, ⌜Hd⌝, ⌜Tl⌝]));
+val T_ex_list_prim_rec_thm = save_pop_thm "T_ex_list_prim_rec_thm";
+```
+
+The quantifiers for each clause occur within its conjunct, as required by ProofPower's clausal-definition theorem evaluator. The split pattern precedes the general pattern in the proof context because the general constructor pattern can also match split clauses.
 
 ## The Representation of the Free Algebra
 
@@ -798,6 +918,7 @@ The partial context contains proved simplification rules shared by both variants
 add_rw_thms [END_ESC_distinct_thm, ESC_END_distinct_thm,
     mk_NTBS_not_empty_thm, dest_mk_NTBSS_lemma,
     dest_mk_T_ex_rep_thm, dest_mk_T_ex_thm] "'T_ex";
+add_∃_cd_thms [T_ex_list_prim_rec_thm, T_ex_prim_rec_thm] "'T_ex";
 commit_pc "'T_ex";
 
 force_new_pc "T_ex";
@@ -809,7 +930,7 @@ merge_pcs ["SPaDEroot1", "'T_ex"] "T_ex1";
 commit_pc "T_ex1";
 ```
 
-Use `T_ex` or its extensional variant `T_ex1` in descendant theories. No recursion theorem is registered until it is proved.
+Use `T_ex` or its extensional variant `T_ex1` in descendant theories.
 
 ## Historical Note
 
