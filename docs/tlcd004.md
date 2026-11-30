@@ -482,7 +482,7 @@ This set is used to introduce the type T_ex.
 To introduce the type T_ex, the theorem that the closure of the empty set under the mk_T_ex_rep constructor is non-empty is required.
 This is straightforward as any byte sequence together with an empty list of T_ex representations is in the closure, ensuring non-emptiness.
 
-Once the type is introduced the constructor and destructor over the representation type can be lifted to the new type, providing the functions mk_T_ex and dest_T_ex.
+Once the type is introduced the constructor and destructor over the representation type are transported across the representation bijection to provide witnesses for the consistency of the abstract specification of mk_T_ex and dest_T_ex given below. The transport features only in that consistency proof: neither the specification, nor anything developed from it, mentions the representation.
 
 ```sml
 val T_ex_type_defn = new_type_defn (["T_ex_type_defn"], "T_ex", [],  T_ex_rep_non_empty_thm);
@@ -521,13 +521,14 @@ save_cs_∃_thm(pop_thm());
 ■
 ```
 
-The following specification states that the destructor is a left inverse of the constructor.
-The witnesses used below establish consistency using the representation functions, but the architectural specification does not require that particular representation.
+The following specification characterises the constructor and destructor over T_ex abstractly, in the style of the theory LIST in the ProofPower standard library: the destructor recovers the data with which a term was constructed, and the constructor satisfies the induction principle which expresses that every T_expression is denotationally built from data by the construction.
+The round trip property determines the destructor on constructed terms, and the induction conjunct rules out elements that are not constructible. Consequently every T_ex has a constructor decomposition, although the specification does not state that decomposition directly as an equation for the destructor.
+The witnesses used below establish consistency using the representation functions, but the representation features in no part of the specification itself.
 
 For concision in the presentation of T-expressions the alias `T` is introduced for the constructor `mk_T_ex`, this is effectively overloading the name already used for the BOOLean truth value, but since the latter is not a function, ambiguity is unlikely to arise.
 
 The representation-level constructor has a left inverse, and it preserves the set of T-expression representations when applied to a list of represented T-expressions.
-These properties provide witnesses for the consistency of the placeholder specification.
+These properties provide the witnesses for the consistency proof of the abstract specification.
 
 ```sml
 set_goal([], ⌜∀(bs:BS) (bl:BS LIST)⦁
@@ -566,13 +567,125 @@ val T_ex_rep_closure_thm = save_pop_thm "T_ex_rep_closure_thm";
 set_goal([], ⌜∀ts:T_ex LIST⦁ Map abs_T_ex (Map rep_T_ex ts) = ts⌝);
 a (∀_tac THEN list_induction_tac ⌜ts:T_ex LIST⌝
     THEN asm_rewrite_tac [get_spec ⌜Map⌝, get_spec ⌜rep_T_ex⌝]);
-val abs_rep_map_thm = pop_thm();
+val abs_rep_map_thm = save_pop_thm "abs_rep_map_thm";
+```
+
+For the induction conjunct, use representation induction with the predicate that a representation is valid and its abstraction satisfies the proposed predicate. The validity component supplies the representation invariant needed for the constructor step.
+
+```sml
+set_goal([], ⌜∀(x:BS) (l:BS LIST) (e:BS)⦁
+    e ∈⋎L l ⇒ e ∈⋎L Cons x l⌝);
+a (REPEAT ∀_tac THEN strip_tac);
+a (rewrite_tac [get_spec ⌜$∈⋎L⌝]);
+a (asm_prove_tac []);
+val List_mem_cons_thm = save_pop_thm "List_mem_cons_thm";
+
+set_goal([], ⌜∀(bl:BS LIST)⦁
+    (∀e⦁ e ∈⋎L bl ⇒ is_T_ex_rep e)
+    ⇒ Map rep_T_ex (Map abs_T_ex bl) = bl⌝);
+a (∀_tac THEN list_induction_tac ⌜bl:BS LIST⌝
+    THEN asm_rewrite_tac [get_spec ⌜Map⌝, get_spec ⌜rep_T_ex⌝]);
+a (REPEAT ∀_tac THEN strip_tac);
+a (spec_nth_asm_tac 1 ⌜e:BS⌝ THEN all_asm_fc_tac [List_mem_cons_thm]);
+a (REPEAT ∀_tac THEN strip_tac);
+a (spec_nth_asm_tac 1 ⌜x:BS⌝ THEN asm_prove_tac []);
+val rep_abs_map_thm = save_pop_thm "rep_abs_map_thm";
+
+set_goal([], ⌜∀(l:'a LIST) (f:'a → 'b) (Q:'b → BOOL)⦁
+    (∀x⦁ x ∈⋎L l ⇒ Q (f x))
+    ⇒ ∀y⦁ y ∈⋎L Map f l ⇒ Q y⌝);
+a (∀_tac THEN list_induction_tac ⌜l:'a LIST⌝
+    THEN asm_rewrite_tac [get_spec ⌜Map⌝, get_spec ⌜$∈⋎L⌝]
+    THEN REPEAT strip_tac THEN TRY (asm_fc_tac []));
+a (lemma_tac ⌜∀x'⦁ x' ∈⋎L l ⇒ Q (f x')⌝
+    THEN1 (REPEAT ∀_tac THEN strip_tac
+        THEN spec_nth_asm_tac 3 ⌜x'⌝ THEN asm_prove_tac []));
+a (asm_fc_tac []);
+a (asm_rewrite_tac [] THEN asm_prove_tac []);
+a (lemma_tac ⌜∀x'⦁ x' ∈⋎L l ⇒ Q (f x')⌝
+    THEN1 (REPEAT ∀_tac THEN strip_tac
+        THEN spec_nth_asm_tac 3 ⌜x'⌝ THEN asm_prove_tac []));
+a (asm_fc_tac []);
+a (asm_prove_tac []);
+val Map_membership_thm = save_pop_thm "Map_membership_thm";
+
+set_goal([], ⌜∀(P:T_ex → BOOL)⦁
+    (∀(bs:BS) (ts:T_ex LIST)⦁
+        (∀t⦁ t ∈⋎L ts ⇒ P t)
+        ⇒ P (abs_T_ex (mk_T_ex_rep (bs, Map rep_T_ex ts))))
+    ⇒ ∀(r:BS)⦁ is_T_ex_rep r
+        ⇒ is_T_ex_rep r ∧ P (abs_T_ex r)⌝);
+a (REPEAT ∀_tac THEN strip_tac);
+a (lemma_tac ⌜∀(bs:BS) (bl:BS LIST)⦁
+    (∀e⦁ e ∈⋎L bl ⇒ is_T_ex_rep e ∧ P (abs_T_ex e))
+    ⇒ is_T_ex_rep (mk_T_ex_rep (bs, bl))
+        ∧ P (abs_T_ex (mk_T_ex_rep (bs, bl)))⌝);
+a (REPEAT ∀_tac THEN strip_tac);
+a (∧_tac);
+a (lemma_tac ⌜Map rep_T_ex (Map abs_T_ex bl) = bl⌝
+    THEN1 (lemma_tac ⌜∀e⦁ e ∈⋎L bl ⇒ is_T_ex_rep e⌝
+        THEN1 asm_prove_tac []
+        THEN asm_fc_tac [rep_abs_map_thm]));
+a (asm_tac (rewrite_rule [asm_rule ⌜Map rep_T_ex (Map abs_T_ex bl) = bl⌝]
+    (list_∀_elim [⌜bs:BS⌝, ⌜Map abs_T_ex bl:T_ex LIST⌝]
+        T_ex_rep_closure_thm)));
+a (asm_prove_tac []);
+a (lemma_tac ⌜Map rep_T_ex (Map abs_T_ex bl) = bl⌝
+    THEN1 (lemma_tac ⌜∀e⦁ e ∈⋎L bl ⇒ is_T_ex_rep e⌝
+        THEN1 asm_prove_tac []
+        THEN asm_fc_tac [rep_abs_map_thm]));
+a (lemma_tac ⌜∀t⦁ t ∈⋎L Map abs_T_ex bl ⇒ P t⌝
+    THEN1 (lemma_tac ⌜∀e⦁ e ∈⋎L bl ⇒ P (abs_T_ex e)⌝
+        THEN1 asm_prove_tac []
+        THEN asm_fc_tac [Map_membership_thm]));
+a (asm_tac (rewrite_rule [asm_rule ⌜Map rep_T_ex (Map abs_T_ex bl) = bl⌝]
+    (simple_⇒_match_mp_rule
+        (list_∀_elim [⌜bs:BS⌝, ⌜Map abs_T_ex bl:T_ex LIST⌝]
+            (asm_rule ⌜∀(bs:BS) (ts:T_ex LIST)⦁
+                (∀t⦁ t ∈⋎L ts ⇒ P t)
+                ⇒ P (abs_T_ex (mk_T_ex_rep (bs, Map rep_T_ex ts)))⌝))
+        (asm_rule ⌜∀t⦁ t ∈⋎L Map abs_T_ex bl ⇒ P t⌝))));
+a (asm_prove_tac []);
+a (asm_tac (simple_⇒_match_mp_rule
+    (all_simple_β_rule
+        (∀_elim ⌜λr:BS⦁ is_T_ex_rep r ∧ P (abs_T_ex r)⌝
+            T_ex_rep_induction_thm))
+    (asm_rule ⌜∀(bs:BS) (bl:BS LIST)⦁
+        (∀e⦁ e ∈⋎L bl ⇒ is_T_ex_rep e ∧ P (abs_T_ex e))
+        ⇒ is_T_ex_rep (mk_T_ex_rep (bs, bl))
+            ∧ P (abs_T_ex (mk_T_ex_rep (bs, bl)))⌝)));
+a (asm_prove_tac []);
+val T_ex_rep_abs_induction_thm =
+    save_pop_thm "T_ex_rep_abs_induction_thm";
+
+set_goal([], ⌜∀(P:T_ex → BOOL)⦁
+    (∀(bs:BS) (ts:T_ex LIST)⦁
+        (∀t⦁ t ∈⋎L ts ⇒ P t)
+        ⇒ P (abs_T_ex (mk_T_ex_rep (bs, Map rep_T_ex ts))))
+    ⇒ ∀(t:T_ex)⦁ P t⌝);
+a (REPEAT ∀_tac THEN strip_tac);
+a (∀_tac);
+a (lemma_tac ⌜is_T_ex_rep (rep_T_ex t)⌝ THEN1
+    asm_prove_tac
+        [∀_elim ⌜t:T_ex⌝
+            (∧_right_elim (∧_right_elim (∧_right_elim
+                (get_spec ⌜rep_T_ex⌝))))]);
+a (asm_fc_tac [T_ex_rep_abs_induction_thm]);
+a (spec_nth_asm_tac 1 ⌜rep_T_ex t⌝);
+a (asm_prove_tac
+    [∀_elim ⌜t:T_ex⌝ (∧_left_elim (get_spec ⌜rep_T_ex⌝))]);
+val T_ex_rep_abs_induction_theorem =
+    save_pop_thm "T_ex_rep_abs_induction_theorem";
 ```
 
 ```sml
 set_goal([], ⌜
     ∃(mk_T_ex : BS × T_ex LIST → T_ex) (dest_T_ex : T_ex → BS × T_ex LIST)⦁
-    (∀ sxs⦁ dest_T_ex (mk_T_ex sxs) = sxs)⌝);
+    (∀ sxs⦁ dest_T_ex (mk_T_ex sxs) = sxs)
+  ∧ (∀P:T_ex → BOOL⦁
+        (∀(bs:BS)(ts:T_ex LIST)⦁
+            (∀t⦁ t ∈⋎L ts ⇒ P t) ⇒ P (mk_T_ex (bs, ts)))
+      ⇒ ∀t⦁ P t)⌝);
 a (∃_tac ⌜λp:BS × T_ex LIST⦁
         abs_T_ex (mk_T_ex_rep (Fst p, Map rep_T_ex (Snd p)))⌝
     THEN ∃_tac ⌜λt:T_ex⦁
@@ -582,6 +695,7 @@ a (rewrite_tac [get_spec ⌜rep_T_ex⌝, T_ex_rep_closure_thm,
     dest_mk_T_ex_rep_thm, pair_clauses, abs_rep_map_thm]);
 a (rewrite_tac [rewrite_rule [get_spec ⌜rep_T_ex⌝] T_ex_rep_closure_thm,
     dest_mk_T_ex_rep_thm, pair_clauses, abs_rep_map_thm]);
+a (accept_tac T_ex_rep_abs_induction_theorem);
 save_cs_∃_thm(pop_thm());
 ```
 
@@ -590,7 +704,11 @@ save_cs_∃_thm(pop_thm());
 │   mk_T_ex : BS × T_ex LIST → T_ex;
 │   dest_T_ex : T_ex → BS × T_ex LIST
 ├──────
-│   ∀sxs⦁ dest_T_ex (mk_T_ex sxs) = sxs
+│   (∀ sxs⦁ dest_T_ex (mk_T_ex sxs) = sxs)
+│∧  (∀P:T_ex → BOOL⦁
+│       (∀(bs:BS)(ts:T_ex LIST)⦁
+│           (∀t⦁ t ∈⋎L ts ⇒ P t) ⇒ P (mk_T_ex (bs, ts)))
+│       ⇒ ∀t⦁ P t)
 ■
 declare_alias ("T", ⌜mk_T_ex⌝);
 ```
@@ -603,6 +721,14 @@ The set of all byte sequences is thus closed, and therefore ensures that the clo
 The new type can therefore be introduced as the intersection of the closed sets, together with the proof of non-emptiness.
 The previously defined constructor and destructor over the representatives can be lifted to the new type to establish consistency of the specification.
 
+A small helper is needed to move between list membership as used in the closure conditions and set membership over the conversion of a list to a set.
+
+```sml
+set_goal([], ⌜∀(l:'a LIST) e⦁ e ∈⋎L l ⇔ e ∈ List2Set l⌝);
+a (rewrite_tac (map get_spec [⌜List2Set⌝, ⌜$∈⋎L⌝]) THEN fc_tac []);
+val List2Set_mem_thm = save_pop_thm "List2Set_mem_thm";
+```
+
 ## Induction and Recursion over T-expressions
 
 The type T_ex is to be the free algebra generated by the constructor mk_T_ex from the empty set of T-expressions.
@@ -611,20 +737,22 @@ It is therefore required to satisfy the following induction principle, which mus
 ```sml
 new_conjecture (["T_ex_induction_thm"], ⌜
     ∀P:T_ex → BOOL⦁
-        (∀(s:STRING) (xs:T_ex LIST)⦁
-            (∀x:T_ex⦁ ∀⋎L (map P xs)
-            ⇒ P (mk_T_ex (s, xs))))
+        (∀(bs:BS) (ts:T_ex LIST)⦁
+            (∀t⦁ t ∈⋎L ts ⇒ P t)
+            ⇒ P (mk_T_ex (bs, ts)))
         ⇒ ∀ t⦁ P t⌝);
 ```
 
 ```sml
-set_goal([],⌜
+set_goal([], ⌜
     ∀P:T_ex → BOOL⦁
-        (∀(s:BS) (exs:T_ex LIST)⦁
-            (∀x:T_ex⦁ ∀⋎L (map P exs)
-            ⇒ P (mk_T_ex (s, xs))))
+        (∀(bs:BS) (ts:T_ex LIST)⦁
+            (∀t⦁ t ∈⋎L ts ⇒ P t)
+            ⇒ P (mk_T_ex (bs, ts)))
         ⇒ ∀ t⦁ P t⌝);
-
+a (asm_tac (∧_right_elim (get_spec ⌜mk_T_ex⌝)));
+a (asm_prove_tac []);
+val T_ex_induction_thm = save_pop_thm "T_ex_induction_thm";
 ```
 
 ```sml
@@ -640,7 +768,7 @@ The range of `pack_list` is in bijection with `STRING LIST`. It is not in biject
 
 The consistency witnesses represent a constructed T-expression by applying `mk_NTBSS` to the label followed by the representations of its elements. The set of representations is the inductive subset of `STRING` generated from that clause. It is non-empty: the witness for a constructor applied to `([], [])` has the one-byte representation whose only byte is `END`.
 
-The type `T_ex` is introduced as that subset. The specification of `mk_T_ex` and `dest_T_ex` states that the latter is a left inverse of the former, without requiring the implementation to use the representation chosen for the witnesses.
+The type `T_ex` is introduced as that subset. The specification of `mk_T_ex` and `dest_T_ex` states that the latter is a left inverse of the former, and that the former satisfies the corresponding induction principle characterising `T_ex` as the free algebra generated by the construction from the empty set; the representation chosen for the consistency witnesses features nowhere in it.
 
 The consistency mechanism in [tlcd002.md](tlcd002.md) is available when a specification paragraph states one of these properties and the automatic prover does not discharge it. An existence theorem is proved and saved with `save_cs_∃_thm`, and the result is then picked up in proof contexts which include 'savedthm_cs_∃_proof', including the SPaDEroot proof context.
 
