@@ -24,7 +24,7 @@ Open `http://127.0.0.1:3000` in a browser on the client machine. OpenHands is al
 
 ### Copilot Chat
 
-VS Code Chat can use the Spark model as a custom endpoint. In VS Code, run **Chat: Manage Language Models**, choose **Add Models**, then **Custom Endpoint**. Select **Chat Completions** and configure the endpoint as `http://127.0.0.1:8000/v1/chat/completions`. When prompted for an API key, use `local-llm`; vLLM does not enforce API-key authentication, but the setup expects a value. Set the model ID to the service's current ID from `http://127.0.0.1:8000/v1/models`—currently `gpt-oss-120b`—and enable tool calling to use the model in agent mode. Then select the added model in Chat's model picker. After a model switch, update the custom endpoint's model ID to the new `VLLM_SERVED_MODEL_NAME` as described in [amms010.md](amms010.md).
+VS Code Chat can use the Spark model as a custom endpoint. In VS Code, run **Chat: Manage Language Models**, choose **Add Models**, then **Custom Endpoint**. Select **Chat Completions** and configure the endpoint as `http://127.0.0.1:8000/v1/chat/completions`. When prompted for an API key, use `local-llm`; vLLM does not enforce API-key authentication, but the setup expects a value. Set the model ID to the service's current ID from `http://127.0.0.1:8000/v1/models`—currently `qwen3.8-flash-next`—and enable tool calling to use the model in agent mode. Then select the added model in Chat's model picker. After a model switch, update the custom endpoint's model ID to the new `VLLM_SERVED_MODEL_NAME` as described in [amms010.md](amms010.md).
 
 This configures the chat and agent experience, not Copilot inline code completions. Copilot Business or Enterprise administrators may need to enable BYOK for the organization.
 
@@ -36,15 +36,15 @@ Copilot CLI can use the same vLLM endpoint as a custom OpenAI-compatible provide
 export COPILOT_PROVIDER_BASE_URL=http://127.0.0.1:8000/v1
 export COPILOT_PROVIDER_TYPE=openai
 export COPILOT_PROVIDER_MODEL_ID=gpt-4.1
-export COPILOT_PROVIDER_WIRE_MODEL=gpt-oss-120b
-export COPILOT_PROVIDER_MAX_PROMPT_TOKENS=122880
-export COPILOT_PROVIDER_MAX_OUTPUT_TOKENS=8192
+export COPILOT_PROVIDER_WIRE_MODEL=qwen3.8-flash-next
+export COPILOT_PROVIDER_MAX_PROMPT_TOKENS=467232
+export COPILOT_PROVIDER_MAX_OUTPUT_TOKENS=32768
 copilot
 ```
 
-Here, `gpt-4.1` is the recognized model profile Copilot CLI uses for its agent configuration; `gpt-oss-120b` is the actual model ID sent to vLLM. Setting only `COPILOT_MODEL=gpt-oss-120b` made this CLI send a custom-tool schema that the current vLLM rejects. The explicit model-profile/wire-model pair above was tested with both a completion and a shell tool call. Leave `COPILOT_PROVIDER_WIRE_API` unset (its default is Chat Completions); the current vLLM does not accept Copilot CLI's custom tool type through its Responses API either.
+Here, `gpt-4.1` is the recognized model profile Copilot CLI uses for its agent configuration; `qwen3.8-flash-next` is the id `/v1/models` reports. Setting only `COPILOT_MODEL` to the served id made this CLI send a custom-tool schema that vLLM rejects. Keep `COPILOT_PROVIDER_MODEL_ID=gpt-4.1` and set `COPILOT_PROVIDER_WIRE_MODEL` to the served id. That pair was tested with a completion and a shell tool call against the previous served model. Leave `COPILOT_PROVIDER_WIRE_API` unset (its default is Chat Completions).
 
-The token limits sum to the current vLLM context limit of 131072 tokens. After switching the served model, set `COPILOT_PROVIDER_WIRE_MODEL` to the ID reported by `/v1/models` and adjust the token limits to that model's configured context. vLLM does not require an API key, so `COPILOT_PROVIDER_API_KEY` can be left unset. Run `copilot help providers` for provider configuration details.
+The token limits sum to this model's context of 500000. The output allowance is 32768 so a reasoning pass can finish and still emit a tool call. After a further model switch, set `COPILOT_PROVIDER_WIRE_MODEL` to the ID reported by `/v1/models` and adjust the token limits to that model's configured context. vLLM does not require an API key, so `COPILOT_PROVIDER_API_KEY` can be left unset. Run `copilot help providers` for provider configuration details.
 
 ## Cloud models
 

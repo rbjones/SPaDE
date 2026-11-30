@@ -19,6 +19,8 @@ The endpoint is in the documents below. This log records where each decision was
 | The method for writing a ProofPower HOL specification is [amms012.md](amms012.md). ProofPower is transitional and is not a deliverable. `retro/` is outside the project standards. Inference rules are to be executable, which is the first reflective self-improvement. | [amms012.md](amms012.md), [ampl006.md](ampl006.md), [amms011.md](amms011.md) |
 | `retro/` is bootstrap, not SPaDE. HOL written for SPaDE in markdown is also bootstrap. A specification opens a theory with `new_SPaDE_theory`. The first specification is T-expressions, the lowest level architectural structure and a basis for the formal specification in ProofPower HOL of the SPaDE system, the logical system closely related to that in  `spc001`–`spc005`. Those documents are reference. The deductive system remains, expressed so that it is executable. | [tltd001.md](../tltd001.md), [amms001.md](amms001.md), [amms012.md](amms012.md) |
 | A task has one branch and one worktree, cut from its parent meta-task and removed when its pull request is finished. The task states the files that may be changed. `AGENTS.md` is the same text on every branch. | [ampd004.md](ampd004.md) |
+| The local model is kept contributing. The present work is HOL specifications, ProofPower proofs in SML and tactics, and Python. The Spark is idle most of the time, so quality of that work decides the model, and a slower model is acceptable when it does the work better. | [ampl006.md](ampl006.md) |
+| The resident local model is `nvidia/Qwen3.8-Flash-Next-NVFP4`, served as `qwen3.8-flash-next` on `127.0.0.1:8000`. | [amms010.md](amms010.md) |
 
 The existing admin categories were sufficient. No `ampm` series was opened.
 

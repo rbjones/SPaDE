@@ -14,8 +14,8 @@ Host `spark-95fb`, Ubuntu 24.04.5 LTS, kernel `7.0.0-1019-nvidia`. GPU driver 58
 | Host PyTorch | 2.14.1+cu130 in `~/.local/az-venv`, created from `/usr/bin/python3`. A GPU matmul, a convolution, and a one-iteration tic-tac-toe run from `~/git/alphazero-general` completed on the GB10. Details are under [Host PyTorch](#host-pytorch). |
 | Docker 29.6.2 and NVIDIA Container Toolkit 1.20.0 | Present. GPU access has been verified in CUDA and vLLM containers. |
 | Ollama 0.34.4 | Installed as a user service. Its current ARM64 distribution uses CPU inference on the GB10. |
-| vLLM 0.30.0 | GPU inference verified in the ARM64 container with `Qwen/Qwen3-32B-AWQ`, NVIDIA `Qwen3.6-35B-A3B-NVFP4`, and OpenAI `gpt-oss-120b`. The local OpenAI-compatible API currently serves GPT-OSS. |
-| Additional vLLM checkpoints | The Qwen3.6 and GPT-OSS checkpoints are installed locally and have passed model discovery and a basic completion test. |
+| vLLM | The resident service is vLLM 0.33 in container `vllm`, image `qwen38-flash-dgx:v0.33`, serving `qwen3.8-flash-next`. GPU inference was also verified earlier on vLLM 0.30.0 with `Qwen/Qwen3-32B-AWQ`, NVIDIA `Qwen3.6-35B-A3B-NVFP4`, and OpenAI `gpt-oss-120b`. |
+| Additional vLLM checkpoints | Qwen3.8-Flash-Next NVFP4, Qwen3.6, and GPT-OSS are installed locally. The resident model has passed model discovery, a chat completion, and a tool call. |
 | OpenHands Agent Canvas | Installed in Docker, bound to `127.0.0.1:3000`, connected to vLLM, and smoke-tested with file and shell tools in an isolated workspace. |
 | NVIDIA AI Workbench | Present under `/opt`. Not the workplace. Agents work in git worktrees. |
 | Grok Build 1.0.62 | Present, stable channel, commit `1474f9cbdd91`. `~/.local/bin/grok` links to `~/.grok/bin/grok`, which links to `~/.grok/downloads/grok-linux-aarch64`. `~/.grok/auth.json` is present. |
@@ -52,18 +52,36 @@ Documentation and administration on this machine do not need the container. The 
 
 The initial plan was to use `llama.cpp` and `llama-server`, following NVIDIA's DGX Spark playbooks. In this setup, `llama.cpp` did not provide GPU inference on the GB10, so the plan changed to vLLM. This records the result on this machine, not a general claim about every `llama.cpp` build.
 
-The Docker Compose `serve` profile runs vLLM 0.30.0 in a local derivative of the ARM64 vLLM image pinned in the stack configuration. It has been verified with PyTorch 2.13.0, CUDA 13.0, and the GB10 (`sm_121`). The current service exposes `gpt-oss-120b` on an OpenAI-compatible API; `Qwen/Qwen3-32B-AWQ` remains an installed remote checkpoint rather than a local copy. The endpoint listens only on `127.0.0.1:8000` and has no authentication, so it must not be exposed directly to a network.
+The resident service is container `vllm`, image `qwen38-flash-dgx:v0.33`, from the recipe at `~/.local/share/llm-stack/qwen3.8-Flash-DGX` (profile `mtp-fast`). It serves `nvidia/Qwen3.8-Flash-Next-NVFP4` revision `fc694b54fb0174e0913e6adf86691ef85a4ead47`, using the prepared hybrid checkpoint, under the name `qwen3.8-flash-next`. Context is 500000 tokens with YaRN factor 4. The tool parser is `qwen3_coder` and the reasoning parser is `qwen3`. The endpoint listens only on `127.0.0.1:8000` and has no authentication, so it must not be exposed directly to a network. In this clone, `scripts/serve.sh` publishes `127.0.0.1` only; keep that bind if the recipe is updated. The container is also attached to the `local-llm_default` Docker network.
 
-The vLLM command enables automatic tool choice. Its tool parser is model-specific: Qwen uses `hermes`; GPT-OSS requires `openai`. The current setup also uses `--enforce-eager`, disabling torch compilation and CUDA graph capture.
+On this machine the service answered `/v1/models`, a chat completion, and a tool call (`add` with arguments `2` and `2`). After this boot the KV cache is 909,509 tokens, and the maximum concurrency for a 500,000-token request is 1.82.
 
-Start or recreate the service:
+Start or reload it:
 
 ```sh
+cd ~/.local/share/llm-stack/qwen3.8-Flash-DGX
+export HF_CACHE="$HOME/.local/share/llm-stack/models/huggingface"
+export PORT=8000 NAME=vllm
+export DOCKER_EXTRA='--network local-llm_default'
+./flash serve mtp-fast
+./flash wait
+curl http://127.0.0.1:8000/v1/models
+```
+
+Stop it with `NAME=vllm ./flash stop` from that directory. The first load takes several minutes. `./flash start` brings the same container back.
+
+The Compose `serve` profile still runs vLLM 0.30.0 (`local-llm-vllm:0.30.0-harmony`) for the older checkpoints below. It has been verified with PyTorch 2.13.0, CUDA 13.0, and the GB10 (`sm_121`). That image cannot serve Qwen3.8-Flash-Next. Do not start it while container `vllm` is running: both want port 8000 and the GPU. `Qwen/Qwen3-32B-AWQ` remains an installed remote checkpoint rather than a local copy.
+
+```sh
+cd ~/.local/share/llm-stack/qwen3.8-Flash-DGX
+NAME=vllm ./flash stop
 cd ~/.local/share/llm-stack
 docker compose --profile serve up -d
 ```
 
-Inspect or stop it:
+The older vLLM command enables automatic tool choice. Its tool parser is model-specific: Qwen3.6 uses `hermes`; GPT-OSS requires `openai`. That setup also uses `--enforce-eager`, disabling torch compilation and CUDA graph capture.
+
+Inspect or stop the Compose service:
 
 ```sh
 curl http://127.0.0.1:8000/v1/models
@@ -75,7 +93,9 @@ Ollama remains available for its local API and model-management interface, but i
 
 ## Additional local checkpoints
 
-The following GPU-serving checkpoints are stored under `~/.local/share/llm-stack/models/checkpoints/`. They were downloaded from their public Hugging Face repositories at the immutable revisions shown below. They are not Ollama models: keeping them in the vLLM model volume avoids the CPU-only Ollama path on this GB10.
+The resident Qwen3.8 checkpoint is in the Hugging Face cache `~/.local/share/llm-stack/models/huggingface/hub/models--nvidia--Qwen3.8-Flash-Next-NVFP4`, snapshot `fc694b54fb0174e0913e6adf86691ef85a4ead47`, with the hybrid layout in the sibling directory whose name ends `-fp8hybrid`. Those weights are under the NVIDIA Open Model License and the Qwen Community License.
+
+The older GPU-serving checkpoints below are stored under `~/.local/share/llm-stack/models/checkpoints/`. They were downloaded from their public Hugging Face repositories at the immutable revisions shown. They are not Ollama models: keeping them in the vLLM model volume avoids the CPU-only Ollama path on this GB10.
 
 | Model | Local directory | Revision | Stored serving weights |
 | --- | --- | --- | --- |
@@ -131,7 +151,7 @@ Basic tests on this machine used a 16k-context Qwen3.6 service with `enable_thin
 
 OpenHands Agent Canvas is installed from the pinned image `ghcr.io/openhands/agent-canvas@sha256:ad0829a7082a71ddfd2d16c1fae5a2172e4ca5a34eba7f03b69bd5b9b1bc54d7`. It is published only on `127.0.0.1:3000`. Its persistent settings and conversations are in `~/.local/share/openhands/state/`; the only mounted workspace is `~/.local/share/openhands/workspace/`, available inside the agent container as `/projects`. The Docker container is not privileged and has no Docker socket mount.
 
-The container joins the `local-llm_default` Docker network, allowing it to reach vLLM at `http://vllm:8000/v1` while vLLM remains bound to host loopback. In OpenHands Advanced model settings, use `openai/` followed by the active `VLLM_SERVED_MODEL_NAME` (currently `openai/gpt-oss-120b`), that base URL, and the placeholder API key `local-llm` (vLLM has no API-key authentication configured). Update the OpenHands model setting after each model switch. Do not expose the unauthenticated vLLM service on a network interface.
+The container joins the `local-llm_default` Docker network, allowing it to reach vLLM at `http://vllm:8000/v1` while vLLM remains bound to host loopback. In OpenHands Advanced model settings, use `openai/` followed by the active served model id (now `openai/qwen3.8-flash-next`), that base URL, and the placeholder API key `local-llm` (vLLM has no API-key authentication configured). The stored OpenHands setting still has to be switched off `openai/gpt-oss-120b`. Do not expose the unauthenticated vLLM service on a network interface.
 
 The container runs as UID 10001. The state and workspace directories are owned by UID 10001 and shared with host group 1000 so the host user can inspect generated files. Files created by the agent may be mode 600; use `docker exec -u 0 openhands-canvas chmod 640 /projects/<file>` when host read access to an individual result is needed.
 

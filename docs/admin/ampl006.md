@@ -4,6 +4,10 @@ Roles and placement are in [amms009.md](amms009.md). The software the Spark is t
 
 The workplace for development is this DGX Spark. Cloud models are reserved for the cases in [ampd009.md](ampd009.md).
 
+## Continuous use
+
+The local model is to be kept contributing to SPaDE. At this stage the work it is asked to do is the work the project can already support: writing HOL specifications, proving results in ProofPower with SML and tactics, and coding in Python. The Spark is idle most of the time, so a model is chosen for the quality of that work. A slower model is acceptable when it does the work better.
+
 ## Parallel preparation
 
 The roles work at the same time. A dependency is a constraint on what a role may treat as settled, not a reason for the role to wait. The most urgent role to staff is architectural design and its formalisation in HOL. The first local role cards are in [amms011.md](amms011.md). The software for running and comparing local models is in [amms010.md](amms010.md).
