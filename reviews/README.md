@@ -17,3 +17,4 @@ This directory collects review notes and audit trails that document the evolutio
 - [20261031-2010-copilot-broken-links.md](20261031-2010-copilot-broken-links.md) — Broken-link audit after documentation reorganisation
 - [20261101-1135-copilot-documentation-coherence.md](20261101-1135-copilot-documentation-coherence.md) — Coherence review after task-policy changes
 - [20261130-1955-copilot-T-ex-specification.md](20261130-1955-copilot-T-ex-specification.md) — Review of the T-expression constructor/destructor specification and consistency proof
+- [20261130-2046-copilot-recursion-cs.md](20261130-2046-copilot-recursion-cs.md) — ProofPower recursion theorem registration for T-expression specifications
