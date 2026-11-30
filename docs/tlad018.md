@@ -26,6 +26,7 @@ Its work is layered:
 This document concerns only the first layer.
 
 The notation described below is reconstructed from memory of the Zephyr paper and must be checked against it before details are relied upon.
+An initial application to HOL and repository syntax is given in [tlcd005.md](tlcd005.md).
 
 ## A Candidate ASDL for SPaDE
 

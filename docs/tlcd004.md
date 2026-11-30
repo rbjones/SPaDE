@@ -755,6 +755,26 @@ val T_ex_INDUCTION_T = GEN_INDUCTION_T T_ex_induction_thm;
 val T_ex_induction_tactic = gen_induction_tac T_ex_induction_thm;
 ```
 
+Induction also gives the other constructor/destructor inverse. The constructor is injective because its arguments can be recovered by the destructor.
+
+```sml
+set_goal([], ⌜∀t:T_ex⦁ mk_T_ex (dest_T_ex t) = t⌝);
+a (∀_tac THEN T_ex_induction_tactic ⌜t:T_ex⌝);
+a (rewrite_tac [dest_mk_T_ex_thm]);
+val mk_dest_T_ex_thm = save_pop_thm "mk_dest_T_ex_thm";
+```
+
+```sml
+set_goal([], ⌜∀p q:BS × T_ex LIST⦁
+    mk_T_ex p = mk_T_ex q ⇔ p = q⌝);
+a (REPEAT ∀_tac THEN ⇔_tac);
+a (asm_tac (app_fun_rule ⌜dest_T_ex⌝
+    (asm_rule ⌜mk_T_ex p = mk_T_ex q⌝)));
+a (GET_NTH_ASM_T 1 (accept_tac o rewrite_rule [dest_mk_T_ex_thm]));
+a (asm_prove_tac []);
+val mk_T_ex_eq_thm = save_pop_thm "mk_T_ex_eq_thm";
+```
+
 For recursion, the immediate-child relation is well-founded by T-expression induction. The `wfrel` theory supplies a fixed-point theorem for functionals respecting a well-founded relation. The following list congruence lemma establishes the locality needed to apply it.
 
 ```sml
@@ -912,12 +932,15 @@ The consistency mechanism in [tlcd002.md](tlcd002.md) is available when a specif
 
 ## Proof Contexts
 
-The partial context contains proved simplification rules shared by both variants. Representation-specific inverse rules simplify explicit packing and unpacking without unfolding the representations in abstract T-expression terms. The induction theorem is available explicitly rather than as a rewrite rule.
+The partial context contains proved simplification rules shared by both variants. Constructor equality is also used when stripping assumptions and goal conclusions. Representation-specific inverse rules simplify explicit packing and unpacking without unfolding the representations in abstract T-expression terms. The induction theorem is available explicitly rather than as a rewrite rule.
 
 ```sml
 add_rw_thms [END_ESC_distinct_thm, ESC_END_distinct_thm,
     mk_NTBS_not_empty_thm, dest_mk_NTBSS_lemma,
-    dest_mk_T_ex_rep_thm, dest_mk_T_ex_thm] "'T_ex";
+    dest_mk_T_ex_rep_thm, dest_mk_T_ex_thm,
+    mk_dest_T_ex_thm, mk_T_ex_eq_thm] "'T_ex";
+add_st_thms [mk_T_ex_eq_thm] "'T_ex";
+add_sc_thms [mk_T_ex_eq_thm] "'T_ex";
 add_∃_cd_thms [T_ex_list_prim_rec_thm, T_ex_prim_rec_thm] "'T_ex";
 commit_pc "'T_ex";
 
