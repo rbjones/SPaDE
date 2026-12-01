@@ -12,7 +12,7 @@ This is a plan for future work; it does not assert that the framework or embeddi
 - [tltd004.md](../docs/tltd004.md) and [tlcd004.md](../docs/tlcd004.md): the T-expression theory.
 - [tltd001.md](../docs/tltd001.md) and [tlcd001.md](../docs/tlcd001.md): the generic abstract syntax and SPaDE formal specification.
 - [tlcd002.md](../docs/tlcd002.md): the bootstrap theory and the intended transfer boundary.
-- [tlcd003.md](../docs/tlcd003.md): the exploration of choice and strong infinity.
+- [tlcd003.md](../docs/tlcd003.md): the theories of ordinals and strong infinity.
 - [ProofPower's spc002](https://www.lemma-one.com/ProofPower/doc/spc002.pdf): a reference for formal HOL semantics.
 - [amms012.md](../docs/admin/amms012.md) and [ampd012.md](../docs/admin/ampd012.md): the method and procedure for ProofPower HOL specifications.
 

@@ -1,10 +1,9 @@
-# Task Description: Choice and Strong Infinity
+# Task Description: Strong Infinity
 
-This is a stub for a piece of work which has had a first exploration but is probably not needed for some time.
+The specification is [tlcd003.md](tlcd003.md).
 
-It involves creating a formal specification in ProofPower HOL of a theory which introduces a new type constructor and asserts that the cardinality of the new type is inaccessibly greater than its parameter type.
-This is like asserting that every set is a member of an inaccessible set.
+It creates two theories. `ordinals` is a child of `SPaDEroot` and of `U_orders`. It names an initial strict well-ordering and defines the ordinal vocabulary through inaccessibility. `O` is a child of `ordinals`. It introduces the type constructor `O` and the strong infinity axiom.
 
-The specification document is to be tlcd003.md.
-The theory will be called tlcd003.
-It will be a child of the theory SPaDEroot.
+The ordering is the one proved in `U_orders`. That parent is pro-tem.
+
+The method for the ProofPower text is [amms012.md](admin/amms012.md).

@@ -92,7 +92,7 @@ which is not as transparently executable as it might have been.
 for reasons which we need not go into.
 
 This document is derived from it for reasons which demand that
-``contructive'' approach despite any awkwardness in that approach,
+``constructive'' approach despite any awkwardness in that approach,
 by which I mean that,
 where in the original a constructor is defined as a relation
 rather than as a function (possibly because native support

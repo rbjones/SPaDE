@@ -63,7 +63,7 @@ a strict supremum in that type.
 about the cardinality of the contructed type.
 To support a good range of inductive data types,
 and match the strength of the Clean type theory a strong infinity, 
-asserting that every ordinal ie less than some inaccessible,
+asserting that every ordinal is less than some inaccessible,
 will suffice.
 
 This enables us to easily construct a type sufficient for
@@ -81,7 +81,7 @@ A composite de-construction function might therefore have the following type:
 
 'a LIST → ONE + ('a × 'a LIST)
 
-THe idea is to enumerate the inductive type in increasing order of rank
+The idea is to enumerate the inductive type in increasing order of rank
 with the elements of each rank ordered by choice of
 an arbitrary initial well-ordering.
 To do this we need a well-ordering of sufficient cardinality,
@@ -96,14 +96,13 @@ without reaching a terminus).
 
 The only guidance I can suggest at this point is that for
 monomorphic types (BOOL)ORD is most likely to be enough,
-unless the constructions themselves invole the ORD type constructor.
-
+unless the constructions themselves involve the ORD type constructor.
 
 (ONE + ('a × 'a LIST)) ORD
 
 and a composite projection from that type would have the type:
 
-(ONE + ('a × 'a LIST)) ORD  → ONE + ('a × 'a LIST)
+(ONE + ('a × 'a LIST)) ORD → ONE + ('a × 'a LIST)
 
 in which ORD is the type constructor carrying
 the axiom of strong infinity.
