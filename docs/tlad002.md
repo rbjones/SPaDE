@@ -7,7 +7,7 @@ as *Cambridge HOL* is suitable as a general representation form for [declarative
 
 - To articulate a conception of a
 [deductive paradigm shift](tlph005.md) which,
-with the benefit of effective automation only possible through AI
+with the benefit of effective automation only possible through AI,
 will transform the exploitation of [declarative knowledge](tlad001.md#declarative-knowledge)
 from computation processes of uncertain effect to
 formally verified computation yielding unambiguous and reliable truths.

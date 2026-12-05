@@ -1,5 +1,7 @@
 # SPaDE Project Structure
 
+## Introduction
+
 The [SPaDE](tlad001.md#spade) project is organized into a small number of subsystems, each serving a distinct purpose within the overall architecture. Understanding this structure is crucial for effective development and collaboration.
 
 The primary purpose is the application of formal methods to the automation of design and implementation, in the first instance of software, but ultimately of any enterprise for which automated deductive reasoning may be used to ensure correctness.
@@ -8,6 +10,16 @@ It is not intended that this software will directly interface with human users.
 It is intended to be delivered by one or more MCP servers to agentic AI systems whose work on behalf of users it will facilitate.
 
 Support for intelligent reasoning will be organised in the [SPaDE](tlad001.md#spade) project into four sub-systems (each of which has a separate subdirectory of the SPaDE repository).
+
+- [Knowledge Representation](#knowledge-representation-kr)
+- [Deductive Kernel](#deductive-kernel-dk)
+- [Deductive Intelligence](#deductive-intelligence-ie)
+- [MCP Server](#mcp-server-mcp)
+
+Once those subsystem integrate to provide a basic capability SPaDE will become a knowledge acquisition and formalisation enterprise and two additional directories of the SPaDE repository address aspects of this work:
+
+- [Onboarding](#onboarding-in)
+- [Outreach](#outreach-out)
 
 ## Knowledge Representation [(kr)](../kr/README.md)
 
@@ -54,3 +66,23 @@ For non-trivial problems we envisage a marketplace in which multiple experts may
 The MCP server subsystem provides the interface between SPaDE and client AGI systems.
 It purpose is to provide transparent and convenient access both to the distributed repository of declarative knowledge and to the reasoning capabilities of the deductive kernel and deductive intelligence subsystems.
 The interface will be constructively oriented, enabling its agentic AGI clients to elicit requirements from their own clients and construct solutions using the knowledge and reasoning capabilities of the SPaDE system.
+
+## Onboarding [(in)](../in/README.md)
+
+This aspect of the project concerns support for the incorporation of knowledge into the SPaDE diasporan repository.
+
+As yet no significant work refining the aims, strategy or methods of this part of the project, but one aspect of it will be continuous work on refining and optimising the structure of the repository moderate the complexity of the knowledge explosion which ASI will facilitate.
+That optimisation will be for the purpose of facilitating the *application* of knowledge.
+We need no spinning wheels.
+
+## Outreach [(out)](../out/README.md)
+
+As of writing SPaDE is a one-man many agent project.
+Its ambitions are cosmic, and of course, for the realisation of cosmic ambitions mind share will be essential.
+
+Outreach activities will address awareness of the project to the largest possible audience, but will focus on the minority most likely to understand and engage with its ambitions and spread the word.
+
+This also is an aspect of the project which has barely moved, and it will be very limited in its potential until the core capabilities of SPaDE are more fully developed.
+However, for starters I envisage handing over my "Roger's Knowhow" substack to agentic exposure of SPaDE.
+A second priority will be to facilitate good knowledge of spade in commonly used chatbots.
+
