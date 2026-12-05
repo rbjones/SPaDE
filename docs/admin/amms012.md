@@ -6,6 +6,7 @@ It clarifies the intended role for such specifications, identifies the context i
 It is presented in the following parts:
 
 - [The Role of ProofPower HOL in the SPaDE Development](#the-role-of-proofpower-hol-in-the-spade-development)
+- [HOL Specification Task Descriptions](#hol-specification-task-descriptions)
 - [Writing a HOL Specification or Proof](#writing-a-hol-specification-or-proof)
 - [Checking Specifications and Proofs](#checking-specifications-and-proofs)
 - [Context for Writing ProofPower HOL Specifications](#context-for-writing-proofpower-hol-specifications)
@@ -58,25 +59,78 @@ A SPaDE specification is a markdown document. The SPaDE make files strip the for
 The HOL specification is embedded in the sml using HOL paragraphs and some sml procedure calls.
 Theorems are proven using sml scripts, usually achieving a goal oriented proof approach by the use of the ProofPower goal package.
 The development of such proofs is usually an interactive process, and provision is therefore made for agents to interact with ProofPower when an assignment requires theorems to be proven, and also when introducing new type definitions or for establishing the consistency of some constant specifications.
+Interactive proof by agents can be undertaken using the pp_step facility in amcd005.py for step-by-step interaction with the ProofPower system.
 
 In general, error free processing of a complete specification document will be a strong indication of its syntactic and logical correctness, and a code review will not be necessary until this is accomplished.
 
+### Creation of New Theories
 
+A document will often create a single ProofPower theory, but may create more than one or may contribute to existing theories.
 
-
-A theory is opened with `new_SPaDE_theory`, defined in [tlcd002.md](../tlcd002.md):
+A new theory is created with `new_SPaDE_theory`, defined in [tlcd002.md](../tlcd002.md):
 
 ```sml
 new_SPaDE_theory ("theory_name", "parent", []);
 ```
 
-The procedure opens the parent, removes any previous version of the theory, and creates it. Further parents are the third argument. The name is brief and suggestive of the theory's role. Naming and the theory listings are in [ampd012.md](ampd012.md).
+The procedure opens the parent, removes any previous version of the theory, and creates it. Further parents are the third argument. The name is brief and suggestive of the theory's role.
+Naming and the theory listings are in [ampd012.md](ampd012.md).
 
-`spc001.pp`–`spc005.pp` in the ProofPower source `src/hol` are reference for the language and the deductive system. None of them is kept intact. The deductive system remains that of those documents, written so that an inference rule can be executed. A rule shown to be sound can then be run. HOL4, Isabelle, and Lean may be read as exemplars. New architectural HOL is this ProofPower HOL in markdown.
+`spc001.pp`–`spc005.pp` in the ProofPower source `src/hol` are reference for the language and the deductive system. None of them is kept intact. The deductive system remains that of those documents, with minor adjustments, written so that an inference rule can be executed. A rule shown to be sound can then be run. HOL4, Isabelle, and Lean may be read as exemplars. New architectural HOL is this ProofPower HOL in markdown.
 
 The first specification is the theory of T-expressions, in terms of which all architectural specifications are expressed, and which underpins both the specific metatheory of HOL and its representation in SPaDE repositories, as well as providing a more general basis for the representation of abstract syntax and other data structures.
 
 [This is implemented in the SPaDE native repository using byte-sequences which are packed in building complex structures by conversion to and from null-terminated byte-sequences as described in the section on packing in [krdd004.md](../../kr/krdd004.md#encoding-and-decoding-ntbs-and-related-data-types).]
+
+### Management of Proof Contexts
+
+Proof contexts provide theorems for various aspects of theorem proving which are applied by default when reasoning in or with specific theories.
+It is helpful to adopt a systematic approach to creating and populating these contexts.
+Partial proof contexts are created for each theory, containing the theorems and definitions relevant to that theory, they are then combined to form the complete proof context used during reasoning by combining them with proof contexts of ancestors which are likely to be relevant in the current logical context.
+
+The approach adopted in the SPaDE project is to create a hierarchy of partial proof contexts corresponding to the hierarchy of theories, and to systematically combine them to form the complete proof context for reasoning in each theory.
+
+The basic naming convention is to use the theory name prefixed by "'" for the corresponding partial proof context, and the theory name itself for the complete proof context.
+A wrinkle on this is to add a "1" to a complete context for a version which is aggressively extensional, meaning that equations between sets are eliminated in favor of element-wise reasoning.
+Generally this will not be done for partial proof contexts, but a variant complete context may be created by adding the partial context to a complete context with the "1" suffix.
+
+The following material is a proforma which may be used as a template for creating and managing proof contexts in the SPaDE project.
+
+```sml
+(* Template for creating and managing proof contexts in SPaDE *)
+
+(* this is to set up the proof contexts after the theory has been populated.
+"theory_name" throughout should be replaced with the actual name of the theory being set up. *)
+
+(* first finish the partial proof context for the theory.
+The empty lists need theorems to be added to them as appropriate for the theory being set up.
+They are for applications to:
+* rewrite theorems
+* stripping the goal term
+* stripping terms being added to the assumption list
+* recursion principles in the form required for proving
+recursive definitions by the automatic consistency 	proof machinery. *)
+
+add_rw_thms [] "'theory_name";
+add_st_thms [] "'theory_name";
+add_sc_thms [] "'theory_name";
+add_∃_cd_thms [] "'theory_name";
+commit_pc "'theory_name";
+
+(* then make a complete proof context for the theory by adding the partial context to the parent context *)
+
+force_new_pc "theory_name";
+merge_pcs ["parent_context", "'theory_name"] "theory_name";
+commit_pc "theory_name";
+
+(* if there is an extensional variant of the parent
+and extensional reasoning about sets may be needed
+make an extensional variant of the complete proof context for the theory *)
+
+force_new_pc "theory_name1";
+merge_pcs ["parent_context1", "'theory_name"] "theory_name1";
+commit_pc "theory_name1";
+```
 
 ## Checking Specifications and Proofs
 

@@ -1472,6 +1472,7 @@ val X⋎u⦎_def = get_spec ⌜X⋎u⦎⌝;
 val I⋎u⦎_def = get_spec ⌜I⋎u⦎⌝;
 =TEX
 }%ignore
+
 \subsection{Defining Functions over the Ordinals}
 
 Often functions over \emph{'a ordinals} are defined by cases in a manner analogous to primitive recursive definitions over the natural numbers (in which the cases are zero and successors) by adding a further case for limit 'a ordinals.
@@ -1828,10 +1829,6 @@ set_goal([], ⌜∀ f s⦁ LimitPenIm⋎u (s ◁⋎u f) s = LimitPenIm⋎u f s�
 It is also possible to represent both types of enumeration by the well-ordering (relationship) which they embody, and the distinction between total and partial enumerations does not then complicate the type since the distinction is simply whether the field of the relation is the whole type.
 Its not at all clear that this is not a better way to go for most of the hard work, morphing over to an enumeration for the projection function only after the fixed point has been established.
 I'll do this section as if it were a fresh start on the problem (preliminaries to support for inductive data types).
-
-
-
-
 
 \subsection(Enumerating Well-Orderings)
 
@@ -2203,10 +2200,10 @@ To achieve the recursion here we have to form the limit of directed collections 
 │ $⦏sextprf⦎: ('a, 'b) POTEN → ('b) ℙ → ('a, 'b) POTEN
 ├───────────
 │ ∀f x w⦁ sextprf (x, f) w  =
-     	 if w = {} ∨ IsL x
-	 then (x,f)
-	 else LimitPen⋎q{v | ∃ u⦁
-	 	    u ∈ w ∧ v = sextprf (x,f) (w ∩ X⋎o u)}
+│     	 if w = {} ∨ IsL x
+│	 then (x,f)
+│	 else LimitPen⋎q{v | ∃ u⦁
+│	 	    u ∈ w ∧ v = sextprf (x,f) (w ∩ X⋎o u)}
 ■	      
 
 =IGN
@@ -2217,7 +2214,6 @@ declare_type_abbrev("PRI", ["'a", "'b"], ⓣ('a, 'b)PEN → 'b ℙ⌝);
 set_flag ("pp_show_HOL_types", false);
 =TEX
 }%ignore
-
 
 \section{INDUCTIVE DATA TYPES (II)}
 

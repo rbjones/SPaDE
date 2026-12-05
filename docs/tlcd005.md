@@ -6,6 +6,35 @@ The candidate ASDL in [tlad018.md](tlad018.md) is used here to describe SPaDE HO
 
 This description uses the sum constructors, labelled fields, sequences `*` and optional fields `?` of the candidate notation. `integer` and `string` are primitive sorts; here `string` stands for an arbitrary finite byte sequence, not necessarily Unicode. Non-negative integers are required where noted below. The primitive representation and the translation of sequences and options into T-expressions remain open.
 
+## General Principles in Representing Abstract Syntax as T-expressions
+
+The arrangements for generic support of abstract syntax while ensuring efficient representation for the foundational HOL logic require thinking about the SPaDE repository housing that abstract syntax in terms of four layers.
+
+Working down from the top we have:
+
+- The Repository layer
+- The Language Specific Layer
+- The Literal Layer
+- The Atomic Layer
+
+
+
+
+There are two distinct ways in which T-expressions serve as abstract syntax, which arise from considering each abstract structure as a tree with nodes and leaves.
+
+- Nodes
+  The nodes in such a structure correspond to constructors in the abstract syntax.
+  Each such constructor has a name, and a sequence of child nodes corresponding to its arguments in the abstract syntax.
+  The T-expression representing a node carries the name of the constructor in its bytes sequence, and its children correspond constituent T-expressions.
+- Leaves
+  The leaves in the tree represent literal values which as far as the grammar is concerned are indivisible, such as integers or strings.
+  They may also be more structured but that structure is not stipulated by the abstract syntax.
+
+
+
+
+
+
 ## Syntax
 
 ```asdl
@@ -23,8 +52,6 @@ term = Variable(simple_name name, hol_type type)
      | Application(term function, term argument)
      | Abstraction(simple_name variable, hol_type type, term body)
      | Quotation(t_expression value)
-
-sequent = Sequent(term* assumptions, term conclusion)
 
 type_declaration = TypeDeclaration(relative_name name, integer arity)
 constant_declaration = ConstantDeclaration(relative_name name, hol_type type)
