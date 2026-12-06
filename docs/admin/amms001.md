@@ -23,8 +23,6 @@ In order to effect the development of SPaDE (which is at present, and likely to 
 
 In doing this, it is desirable that we continuously consider how the project documentation could be made fully formal and incorporated into SPaDE repositories, to enable the project to continue after the existing git repository is wholly migrated into the SPaDE repositories, bearing in mind that the role of human-oriented documentation will diminish as the project becomes increasingly mediated by intelligent systems.
 In devising and evolving the project structure and the manner in which that structure is documented, we must continuously consider how those structures might be formalised and maximise the extent to which their presentation is conducive to it.
-)
-
 
 ## Project Organisation
 
@@ -47,6 +45,7 @@ The docs directory also has an admin subdirectory for materials of a non-technic
 
 Where there is no compelling reason to do otherwise, documents will be written in github markdown, and will be organised in such a way as to provide a transparent and complete view of the project from the project web site on [rbjones.github.io/SPaDE](https://rbjones.github.io/SPaDE)
 Formal materials where appropriate may be presented in markdown as literate scripts.
+Listings of ProofPower HOL theories will be held quoted in markdown documents and will use the theory name as the base followed by ".th.md", in the same directory as the script creating the theory.
 
 ### Where a document lives
 
@@ -89,7 +88,7 @@ Current procedure documents should describe enduring policy and working methods,
 
 In other words: the standard should record the endpoint, not the temporary path. The substantive content of a procedure should remain readable as a stable instruction, while the historical narrative belongs elsewhere.
 
-Subsystem codes:
+### Subsystem codes
 
 - **am** docs/admin - administration and management
 - **co** common -low level common materials

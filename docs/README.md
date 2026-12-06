@@ -120,3 +120,7 @@ The second with the architecture and fundamental core of the deductive intellige
 - [tlmc002.md](./tlmc002.md) - From Synthetic Epistemology to SPaDE
 - [tlmc003.md](./tlmc003.md) - The Purpose of SPaDE
 - [tlmc004.md](./tlmc004.md) - A SPaDE perspective on "Solve Everything"
+
+## Theory Listings
+
+- [ordinals](./ordinals.th.md) - The Theory "ordinals"
