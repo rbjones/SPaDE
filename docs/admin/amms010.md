@@ -2,7 +2,7 @@
 
 This document records the observed software baseline and the next planned capabilities for the development Spark described in [amms009.md](amms009.md). Capabilities are the standard; a recommendation is not an adopted capability until it is installed and verified here. As planned work is completed, update the plan to record the resulting state. The order of work is in [ampl006.md](ampl006.md).
 
-The machine is one NVIDIA GB10 (Grace Blackwell, `sm_121`), `aarch64`, with unified memory of about 121 GiB. Interactive development and a resident local model share that memory. Fine-tuning and focal training are scheduled so that they do not sit on top of a full-size resident model, unless the principal schedules an exception.
+The machine is one NVIDIA GB10 (Grace Blackwell, `sm_121`), `aarch64`, with unified memory of about 121 GiB. The MacBook carries the interactive front end, so the resident local model has first call on this memory; only agent sessions and services run here ([ampd009.md](ampd009.md)). Fine-tuning and focal training are scheduled so that they do not sit on top of a full-size resident model, unless the principal schedules an exception.
 
 ## Observed on this machine
 
@@ -20,6 +20,7 @@ Host `spark-95fb`, Ubuntu 24.04.5 LTS, kernel `7.0.0-1019-nvidia`. GPU driver 58
 | NVIDIA AI Workbench | Present under `/opt`. Not the workplace. Agents work in git worktrees. |
 | Grok Build 1.0.62 | Present, stable channel, commit `1474f9cbdd91`. `~/.local/bin/grok` links to `~/.grok/bin/grok`, which links to `~/.grok/downloads/grok-linux-aarch64`. `~/.grok/auth.json` is present. |
 | GitHub CLI, Poly/ML, ProofPower, pandoc, TeX | Not part of the verified LLM stack; see the repository development requirements below. |
+| VS Code remote server | Started on demand by Remote-SSH from the MacBook; not part of the baseline. Do not leave it running while the model is resident. |
 
 ## Container for early development
 
@@ -50,7 +51,9 @@ Documentation and administration on this machine do not need the container. The 
 
 ## Local model service
 
-The initial plan was to use `llama.cpp` and `llama-server`, following NVIDIA's DGX Spark playbooks. In this setup, `llama.cpp` did not provide GPU inference on the GB10, so the plan changed to vLLM. This records the result on this machine, not a general claim about every `llama.cpp` build.
+The initial plan was to use `llama.cpp` and `llama-server`, following NVIDIA's DGX Spark playbooks.
+The initial llama.cpp setup did not use the GB10 GPU; the cause was not established, so we switched to vLLM.”
+This records the result on this machine, not a general claim about every `llama.cpp` build.
 
 The resident service is container `vllm`, image `qwen38-flash-dgx:v0.33`, from the recipe at `~/.local/share/llm-stack/qwen3.8-Flash-DGX` (profile `mtp-fast`). It serves `nvidia/Qwen3.8-Flash-Next-NVFP4` revision `fc694b54fb0174e0913e6adf86691ef85a4ead47`, using the prepared hybrid checkpoint, under the name `qwen3.8-flash-next`. Context is 500000 tokens with YaRN factor 4. The tool parser is `qwen3_coder` and the reasoning parser is `qwen3`. The endpoint listens only on `127.0.0.1:8000` and has no authentication, so it must not be exposed directly to a network. In this clone, `scripts/serve.sh` publishes `127.0.0.1` only; keep that bind if the recipe is updated. The container is also attached to the `local-llm_default` Docker network.
 

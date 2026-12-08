@@ -354,9 +354,24 @@ val strong_infinity_axiom = new_axiom (["strong_infinity_axiom"], ⌜
 ⌝);
 ```
 
+### Proof Context
+
+At this point the is nothing to put into a proof context.
+Eventually the closure conditions introduced by the strong infinity axiom will made explicit and there may be materials suitable for a proof context.
+
 ## Well Orderings and Enumerations
 
 In this theory we prepare for enumerating recursive datatypes and foundational ontologies with conversions between well-orderings and enumerations, and the concatenation of enumerations.
+
+```sml
+new_SPaDE_theory ("enum", "O", []);
+force_new_pc "'enum";
+set_pc "ordinals";
+```
+
+In this theory, an enumeration is a function from any type under the default well-ordering named ⌜$<⋎o⌝ to the type being enumerated which will in general be defined over an initial segment of the ordinals, and hence is given type ⌜'a → 'b OPT⌝, where 'b is the type being enumerated and 'a will usually be of the form ⌜'c O⌝ for some type 'c.
+
+There is a correspondence between enumerations and well-orderings, so we can translate between the two, but this particular theory of enumerations, by requiring enumerations to be over ordinals defined by ⌜$<⋎o⌝ breaks that relationship, because there are many well-orderings which do not correspond to the order imposed by ⌜$<⋎o⌝.
 
 ### Ordinal Addition
 
@@ -393,7 +408,7 @@ declare_infix (410, "*⋎o");
 ### Enumerations
 
 We will be using ordinals as representation sets for recursive datatypes.
-For this purpose and enumeration of the composite projector which inverts the generators of the datatype is required.
+For this purpose an enumeration of the composite projector which inverts the generators of the datatype is required.
 This is equivalent in content to a well-ordering of the domains of the constructors, but having it as an enumeration is essential since the ordinals are the representation type we need to set up the datatype in ProofPower.
 
 The enumeration takes place in rank order, each rank creating a new set of elements which after eliminating duplicates from previous ranks is well-ordered using the axiom of choice and then appended to the enumeration of the previous ranks.

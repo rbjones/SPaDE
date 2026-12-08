@@ -46,6 +46,21 @@ Here, `gpt-4.1` is the recognized model profile Copilot CLI uses for its agent c
 
 The token limits sum to this model's context of 500000. The output allowance is 32768 so a reasoning pass can finish and still emit a tool call. After a further model switch, set `COPILOT_PROVIDER_WIRE_MODEL` to the ID reported by `/v1/models` and adjust the token limits to that model's configured context. vLLM does not require an API key, so `COPILOT_PROVIDER_API_KEY` can be left unset. Run `copilot help providers` for provider configuration details.
 
+## Working relationship: MacBook and Spark
+
+The MacBook is the interactive front end. The Spark is the workplace for development and hosts the resident model ([ampl006.md](ampl006.md)). The GB10's memory is unified, so every process on the Spark shares memory with the model and its KV cache. Interactive work that does not need the Spark's filesystem, containers, or loopback endpoints should run on the MacBook.
+
+Repository state travels between the machines through GitHub only: branches and pull requests. Each machine keeps its own checkout; work started on one is continued or reviewed on the other by fetching the branch.
+
+Do not leave VS Code Remote-SSH connected to the Spark while the model is resident. The remote server it starts is the heaviest avoidable load on the machine: about 2 GiB across two extension hosts was observed while the host was swapping. Editing, diffing and browsing are done in the MacBook's own checkout. Connect to the Spark only when working state must be inspected in place, and close the window afterwards.
+
+Sessions that need the Spark itself — its worktrees, the container, the local endpoints — run there from a plain `ssh` terminal:
+
+- Copilot CLI against the localhost endpoint: as above, but with `COPILOT_PROVIDER_BASE_URL=http://127.0.0.1:8000/v1` set directly, no tunnel needed.
+- Grok Build, which uses cloud inference; only its client process runs on the Spark.
+
+A terminal agent's footprint is one small process. That, not an IDE server, is the way to hold a session on the Spark.
+
 ## Cloud models
 
 Grok and Copilot in the cloud are used when a frontier model is likely to do the task better than the local models then available. The project manager applies that test to the task.
