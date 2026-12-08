@@ -54,6 +54,8 @@ Repository state travels between the machines through GitHub only: branches and 
 
 Do not leave VS Code Remote-SSH connected to the Spark while the model is resident. The remote server it starts is the heaviest avoidable load on the machine: about 2 GiB across two extension hosts was observed while the host was swapping. Editing, diffing and browsing are done in the MacBook's own checkout. Connect to the Spark only when working state must be inspected in place, and close the window afterwards.
 
+On the MacBook side: closing the last remote window shuts the remote server down automatically within a few minutes (it starts with remote auto-shutdown). Set `window.restoreWindows` to `folders` or `none` so VS Code does not reopen a remote window at launch. An agent started in a VS Code remote terminal is a child of the remote server and dies with it: start agent sessions from `ssh` + `tmux` instead, or move one afterwards with `copilot --resume <id>`, which keeps its conversation, model and mode.
+
 Sessions that need the Spark itself — its worktrees, the container, the local endpoints — run there from a plain `ssh` terminal on the MacBook (`ssh <user>@spark-95fb`; the host and keys configured for VS Code Remote-SSH work unchanged). Start or rejoin a tmux session first, `tmux new -A -s dev`, so agents survive dropped connections and laptop sleep; one tmux window per agent session or worktree. Two agents sit well in a terminal:
 
 - `copilot-local` starts Copilot CLI against the resident model, taking the served id from `/v1/models`; no tunnel, since the endpoint is localhost. It replaces the inline `COPILOT_PROVIDER_*` exports above for work on the Spark itself.
