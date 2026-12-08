@@ -1,58 +1,74 @@
-# Scheduling Work to the Local LLM: the Story
+# LLM Specialists: Training and Applying Them on the Spark
 
 ## Introduction
 
-This is the story of how the project's work should flow onto the machines, now that the MacBook holds the interactive front end ([ampd009.md](ampd009.md)) and the Spark holds the resident model ([amms010.md](amms010.md)). It does not replace the procedures it links; it says how they fit together in time, so that the local model contributes continuously without fighting the interactive sessions for the same unified memory.
+The plan series already has the tuning research programme ([ampl008.md](ampl008.md)) and the preliminary proposal for two adapters ([ampl007.md](ampl007.md)). This is the operational story that sits on top: the workloads the Spark is expected to carry, the specialists that serve them, how each is trained, and how a machine with one GB10 and about 121 GiB of unified memory — one heavy model resident at a time — finds the time to build and use them all.
 
-## The kinds of work
+A specialist is a base model plus what is trained onto it: an adapter, a search policy and value estimate, or both. It is applied either as a served model (an agent or harness posts to it) or as the evaluator inside a search. Each has its own judge — ProofPower, the MCP server, the test suite, or the checker in a proof space — and each is admitted to its role by measured results, per the evaluation-before-tuning principle of [ampl008.md](ampl008.md).
 
-| Kind | Examples | Done by | Triggered by |
-| --- | --- | --- | --- |
-| Interactive design and discussion | Philosophy, architecture, hard specification, escalation | Cloud frontier models, principal present | The principal opens a session |
-| Bounded autonomous repository work | HOL specifications, proofs through `pp-step`, Python to a stated check | The local model, as a task worker | A ready task issue ([ampd011.md](ampd011.md)), executed per [ampd010.md](ampd010.md) |
-| Bulk document passes | Glossary linking and augmentation (`amcd001`–`amcd003`), hyperlink and consistency review | Scripts posting direct calls to the model API | The clock, at quiet hours |
-| Model evaluation | The write and repair hold-out tasks, scoring candidates | Batch API calls, ProofPower and the tests as judge | On demand, or a scheduled pass ([ampl006.md](ampl006.md)) |
-| Fine-tuning runs | A specification LoRA after a trial shows the gap | The `tune` profile, exclusive occupancy | Commissioned by hand, never concurrent ([ampl007.md](ampl007.md)) |
-| CI and container work | PR regression in the SPaDE container | GitHub runners | GitHub events ([ampd001.md](ampd001.md)) |
+## The workloads
 
-The division of labour between local and cloud is already settled: local agents by default, cloud where a frontier model is warranted. What this document adds is *when* each runs, and by what mechanism it is woken.
+1. **Interactive work on the Spark itself.** The principal and a copilot session in tmux, against the resident model, on any aspect of the project. Highest priority when a human is present.
+2. **Delegated specification and coding tasks.** Bounded autonomous work by local task workers per [ampd010.md](ampd010.md) and [ampd011.md](ampd011.md), one worktree each, output as pull requests only.
+3. **Specialist training.** LoRA/QLoRA runs in the `tune` profile, commissioned when a held-out suite shows a measured gap. Exclusive occupancy.
+4. **Alpha-zero-like exploration.** MCTS in deductive proof spaces — the focal method of [tlad007.md](../tlad007.md) — run as self-play and independent exploration, the project's largest and most distinctive compute load.
+5. **Bulk document passes.** Glossary, hyperlink and consistency work over the repository: many cheap model calls, few consequences if wrong, ideal for quiet hours.
 
-## The mechanisms, in order of weight
+## The roster
 
-1. **An interactive session** — a human or agent conversation, in tmux on the Spark or on the MacBook. Nothing is scheduled; it runs while someone attends it.
-2. **A headless agent run** — `copilot-local -p "…" --silent` from a script: a complete agent turn with tools, exiting when done. Woken by `cron`, a systemd timer, or `at`. Non-interactive runs cannot ask permission, so a trusted task carries an approval flag.
-3. **A batch script** — direct calls to `http://127.0.0.1:8000/v1` with no agent loop. This is the cheapest way to put the model to work over many documents, and vLLM batches concurrent requests well.
-4. **In-session schedules** — `/every` and `/after` inside a live CLI session, for work tied to that conversation. Valid only while the session lives, which is why such sessions belong in tmux.
-5. **GitHub-scheduled agents** — issues that call the coding agent, tested in the container on GitHub's machines. These cost the Spark nothing and suit work with no need for local state.
+| Specialist | Serves | Trained by | Judged by | Applied as |
+| --- | --- | --- | --- | --- |
+| Generalist (resident) | 1, 2, 5 | none beyond base; prompt and context engineering | human review, validation commands | served model; interactive and headless agents |
+| Specifier | 2, architect work | supervised scripts + repair pairs, then verifier-guided trajectories (ampl008 Phases 3–5) | ProofPower acceptance | adapter on the generalist's base |
+| Proof searcher | 4 | MCTS self-play and exploration, policy/value from checker-supervised outcomes | proof success within fixed budgets | policy and value calls inside the search harness |
+| Repository operator | later 2, KR onboarding | accepted/rejected MCP call logs, once the server settles (ampl008 Phase 6) | server round-trip validation | adapter; tool-using agent |
+| Code generator | 2 | prompting from literate specifications first; tune only if trials show a gap | bisimulation of constructive cases | served model, task-worker mode |
+| Onboarder | corpus migration | few or none — the generalist with scripted extraction | rebuild and re-check of the theories it emits | batch headless runs |
 
-The resident model answers instantly at any hour, so no job needs to wait for a load-up; the constraint is not availability but contention, below.
+The MCP operator's own account is in [ampl007.md](ampl007.md): left untrained while the interface moves. The generalist is what the roster is built *on*: the base checkpoint stays immutable and every adapter is kept separate (ampl008 Principle 5).
 
-## The story of an ordinary cycle
+## How each is trained and applied
 
-The day starts with the principal on the MacBook, VS Code local, opening the review queue. Overnight the Spark has been busy: a 23:00 batch pass ran the glossary scripts over the documents changed since the last run and opened a branch with its proposals; a 23:30 headless run took the next ready task issue — say, recasting a HOL specification — did its work in its own worktree, validated it, pushed, and opened a pull request. Both jobs are cron entries calling the same wrappers the interactive sessions use, so their environment is identical and their output is a reviewable branch, never a direct change.
+**Generalist.** The current resident `qwen3.8-flash-next` ([amms010.md](amms010.md)). It is the default application mode for workloads 1, 2 and 5 — a `copilot-local` session for interaction, a headless `copilot-local -p` run under cron or a timer for delegated tasks, direct `/v1` batch calls for document passes. It is promoted by being the best scoring baseline; it is never displaced by an adapter that fails a regression check.
 
-The principal merges or comments. Comments become the next task issue. Meanwhile an interactive session in tmux window one continues a proof with `pp-step`, where the goal stack must survive between tactics — work no batch scheduler should own, because the thread of the discussion is the work itself.
+**Specifier.** Trained exactly as ampl008 lays out: supervised pass over the `hol`, `zed` and `daz` literate sources, then controlled repair pairs, then trajectories from the `pp-step` harness. Applied as the resident model — generalist weights with the specifier adapter merged — during specification-heavy task windows and architect sessions. Its standing evidence is the write and repair hold-out suite of [ampl006.md](ampl006.md) and the ProofPower acceptance rates ampl008 requires.
 
-At the weekend, or between task runs, an evaluation pass scores the resident model on the hold-out tasks, so the record of which roles it may hold ([amms011.md](amms011.md)) keeps up with the model that is actually installed. A tuning run, when commissioned, is booked like a room: the resident model is stopped, the run has the machine alone, and the result is judged by the same hold-out tasks.
+**Proof searcher.** This is where the alpha-zero pattern lands. A context is a perfect information space; the search tree is tactic application; the evaluator is the checker. The loop has three phases and they do not share memory, so they take turns on the machine:
 
-Nothing on the Spark runs unattended that has not first been watched. Each kind of scheduled work is admitted in three steps — run it by hand once, run it scripted with the principal reading the log, then give it a time of day.
+1. *Exploration*: serve the current policy (base plus adapters, or the generalist to start), run MCTS over open goals with a bounded visit budget, let ProofPower or a SPaDE kernel judge each terminal node. GPU generation and CPU checking pipeline naturally. Every completed session — accepted steps, refusals, stuck stacks — lands in the trajectory store as ampl008 Phase 3 data. This is the background hum: nightly windows now, longer ones as the focal programme matures.
+2. *Training*: a booked exclusive slot — stop the resident model, fine-tune policy and value on the accumulated trajectories, start from a smaller base so steps come back quickly.
+3. *Evaluation*: the new searcher plays the held-out problem set against the previous snapshot at matched budgets. It is promoted only by winning, and the losing checkpoint is kept for the record.
 
-## Contention rules
+Amortified search is the point: a strong policy makes tomorrow's exploration cheaper, which is the project's own version of the singular-focus acceleration in [tlad007.md](../tlad007.md).
 
-- One heavy model is resident; every scheduled GPU job shares its memory and KV cache. Interactive sessions have first call during working hours; batch and evaluation jobs keep to quiet hours.
-- ProofPower is CPU work beside the GPU, so proof checking and batch generation overlap without displacing the model.
-- A worktree has one writer at a time ([ampd010.md](ampd010.md)); scheduled jobs take worktrees no session is using, and the main checkout stays on `main` ([ampd004.md](ampd004.md)).
-- Scheduled output lands as branches and pull requests only. A cron job never merges.
-- Any scheduled agent must be able to survive the connection that started it: cron and systemd, or tmux — never a terminal that closes with a VS Code window.
+**Repository operator, code generator, onboarder.** Each follows the same admission test: prompt the generalist with the task class, measure, and train an adapter only for the failures that repeat. Applied in headless task runs against their respective judges.
+
+## A week on the Spark
+
+Weekday daytime belongs to interactive work: a `copilot-local` session in tmux window one, a `pp-step` proof session in another, task workers arriving as issues in between. Headless task runs fire at :00 past the hour only when a task is ready; they queue behind an interactive session, never beside it.
+
+Nights are batch time: the glossary pass at 23:00, the ready-task queue drained headless around midnight, exploration windows from 01:00 — the policy model resident, the checker running on Grace CPUs beside it, trajectories accumulating.
+
+Weekends hold the booked events. Saturday: a training run — specifier adapter, or a policy/value refresh from the week's trajectories — with the resident serving model stopped and nothing else scheduled. Sunday: the held-out evaluation of whatever trained, reports committed, promotions decided by the principal. Any training that loses its evaluation simply leaves the roster unchanged; the record says why.
+
+## Occupancy and promotion rules
+
+- Interactive presence outranks everything; a human at a terminal owns the resident model.
+- One heavy model resident. Windows are booked, not contended: exploration and batch serve the resident policy; training stops it; the swap is itself a scheduled act.
+- Exploration must never block on training or vice versa: trajectories are a store with a growing watermark, not a hand-off.
+- Promotion of a specialist needs the held-out suite, a regression pass on general work, and the experiment record ampl008 requires. Everything else stays in the store for the next run.
+- Delegated and batch work touches the repository only through branches and pull requests ([ampd010.md](ampd010.md)); a scheduled job never merges.
 
 ## Adoption
 
-The first concrete steps, in order:
+In order, each step watched before it is trusted:
 
-1. Give the glossary scripts (`amcd001.py`–`amcd003.py`) a nightly cron entry at a quiet hour, logging to a file, opening a branch.
-2. Run one task of [ampd011.md](ampd011.md) through its whole cycle by hand, then as a headless `copilot-local` run under a timer, before any unattended scheduling ([ampd010.md](ampd010.md) Adoption).
-3. Add a weekly evaluation pass once the hold-out scoring script exists.
-4. Replace the fixed clock times with the issue-driven scheduler of [ampd011.md](ampd011.md) only when there is a steady supply of ready tasks.
+1. Run the `tune` profile smoke test (ampl008 Phase 0) and freeze the generalist's baseline scores.
+2. Put the ready-task queue on a headless timer; one job, logged, mornings reviewed.
+3. Nightly batch passes over the documents.
+4. Build the trajectory harness (`pp-step`, recording); exploration windows start small — bounded visits on a handful of open goals.
+5. First specifier adapter after Phase 2 shows the gap; first policy/value run after trajectories have accumulated for a month.
+6. Only then is the weekly rhythm above the standing story rather than the aspiration.
 
 ---
 
