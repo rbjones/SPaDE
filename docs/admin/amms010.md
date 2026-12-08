@@ -21,6 +21,7 @@ Host `spark-95fb`, Ubuntu 24.04.5 LTS, kernel `7.0.0-1019-nvidia`. GPU driver 58
 | Grok Build 1.0.62 | Present, stable channel, commit `1474f9cbdd91`. `~/.local/bin/grok` links to `~/.grok/bin/grok`, which links to `~/.grok/downloads/grok-linux-aarch64`. `~/.grok/auth.json` is present. |
 | GitHub CLI, Poly/ML, ProofPower, pandoc, TeX | Not part of the verified LLM stack; see the repository development requirements below. |
 | VS Code remote server | Started on demand by Remote-SSH from the MacBook; not part of the baseline. Do not leave it running while the model is resident. |
+| `copilot-local` | Helper in `~/.local/bin` that starts Copilot CLI against the resident vLLM service, detecting the served model id from `/v1/models`. The terminal way to hold an agent session on the Spark ([ampd009.md](ampd009.md)). |
 
 ## Container for early development
 

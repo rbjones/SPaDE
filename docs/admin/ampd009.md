@@ -54,12 +54,12 @@ Repository state travels between the machines through GitHub only: branches and 
 
 Do not leave VS Code Remote-SSH connected to the Spark while the model is resident. The remote server it starts is the heaviest avoidable load on the machine: about 2 GiB across two extension hosts was observed while the host was swapping. Editing, diffing and browsing are done in the MacBook's own checkout. Connect to the Spark only when working state must be inspected in place, and close the window afterwards.
 
-Sessions that need the Spark itself — its worktrees, the container, the local endpoints — run there from a plain `ssh` terminal:
+Sessions that need the Spark itself — its worktrees, the container, the local endpoints — run there from a plain `ssh` terminal on the MacBook (`ssh <user>@spark-95fb`; the host and keys configured for VS Code Remote-SSH work unchanged). Start or rejoin a tmux session first, `tmux new -A -s dev`, so agents survive dropped connections and laptop sleep; one tmux window per agent session or worktree. Two agents sit well in a terminal:
 
-- Copilot CLI against the localhost endpoint: as above, but with `COPILOT_PROVIDER_BASE_URL=http://127.0.0.1:8000/v1` set directly, no tunnel needed.
-- Grok Build, which uses cloud inference; only its client process runs on the Spark.
+- `copilot-local` starts Copilot CLI against the resident model, taking the served id from `/v1/models`; no tunnel, since the endpoint is localhost. It replaces the inline `COPILOT_PROVIDER_*` exports above for work on the Spark itself.
+- `grok` uses cloud inference; only its client process runs on the Spark.
 
-A terminal agent's footprint is one small process. That, not an IDE server, is the way to hold a session on the Spark.
+Editing, diffing and browsing stay in the MacBook's VS Code on the MacBook's checkout; branches and pull requests carry the work between the machines. A terminal agent's footprint is one small process. That, not an IDE server, is the way to hold a session on the Spark.
 
 ## Cloud models
 
