@@ -21,6 +21,7 @@ The endpoint is in the documents below. This log records where each decision was
 | A task has one branch and one worktree, cut from its parent meta-task and removed when its pull request is finished. The task states the files that may be changed. `AGENTS.md` is the same text on every branch. | [ampd004.md](ampd004.md) |
 | The local model is kept contributing. The present work is HOL specifications, ProofPower proofs in SML and tactics, and Python. The Spark is idle most of the time, so quality of that work decides the model, and a slower model is acceptable when it does the work better. | [ampl006.md](ampl006.md) |
 | The resident local model is `nvidia/Qwen3.8-Flash-Next-NVFP4`, served as `qwen3.8-flash-next` on `127.0.0.1:8000`. | [amms010.md](amms010.md) |
+| The MacBook is the interactive front end; the Spark runs only agent sessions and services; no VS Code remote server on the Spark while the model is resident; the machines meet only through GitHub branches and pull requests. | [ampd009.md](ampd009.md), [amms010.md](amms010.md) |
 
 The existing admin categories were sufficient. No `ampm` series was opened.
 
