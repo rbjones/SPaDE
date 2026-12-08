@@ -78,6 +78,7 @@ Meanwhile the documentation falls into the following categories:
 - [ampl006.md](ampl006.md) Development on the DGX Spark: parallel preparation, architectural evaluation, checking HOL
 - [ampl007.md](ampl007.md) Fine-tuning for specifications and the MCP interface
 - [ampl008.md](ampl008.md) Continuous ProofPower HOL LLM training research plan
+- [ampl009.md](ampl009.md) Scheduling work to the local LLM: the story
 
 ## Task Descriptions
 
