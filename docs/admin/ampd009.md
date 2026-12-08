@@ -63,6 +63,20 @@ Sessions that need the Spark itself — its worktrees, the container, the local 
 
 Editing, diffing and browsing stay in the MacBook's VS Code on the MacBook's checkout; branches and pull requests carry the work between the machines. A terminal agent's footprint is one small process. That, not an IDE server, is the way to hold a session on the Spark.
 
+### tmux in brief
+
+`tmux new -A -s dev` means "give me a tmux session named `dev`": create it if absent (`new -s dev`), attach to it if it already exists (`-A`). The same command therefore works on every visit. The tmux server is a background process independent of any SSH connection, so windows keep running through dropped connections or laptop sleep; reconnect with `ssh` and re-run the command to return to exactly where you left off.
+
+Inside tmux the prefix key is `Ctrl+b` (press it, release, then the key):
+
+| Key | Effect |
+| --- | --- |
+| `c` / `n` / `p` | new window, next window, previous window |
+| `d` | detach — leave everything running, drop back to the SSH shell |
+| `[` | scroll back (copy mode; `q` to exit) |
+
+From the shell: `tmux ls` lists sessions, `tmux kill-session -t dev` ends one.
+
 ## Cloud models
 
 Grok and Copilot in the cloud are used when a frontier model is likely to do the task better than the local models then available. The project manager applies that test to the task.
