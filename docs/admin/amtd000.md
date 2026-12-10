@@ -15,6 +15,7 @@ Those meta-tasks will be documented in the directory housing the subsystem and w
 The rest of this document is structued as follows:
 - Meta-Tasks
 - Administrative Tasks
+- Regularly Scheduled Tasks
 
 ## Meta Tasks-Descriptions
 
@@ -80,3 +81,13 @@ A large part of the early development work involves the development of specifica
 This includes preparing formal proofs, which are necessary in the introduction of some specifications, and important for validating their correctness and enabling their use in further specifications.
 Agents develop those proofs with `pp-step`, as described in [amms012.md](amms012.md#interactive-proof-with-pp-step). Batch `make` checks the finished script. Proof development confined to that batch run would be inefficient.
 
+
+## Regularly Scheduled Tasks
+
+Some administrative tasks run unattended on a recurring schedule, using local agentic tooling on project compute resources, under the same two-stage discipline as interactive tasks: the scheduled run produces candidate output and opens a draft pull request, and a human maintainer reviews and curates before any substantive change is landed.
+
+- **Monthly glossary candidate discovery** ([amtd005](amtd005.md), Stage 1 of [ampd007](ampd007.md)).
+  Runs on the first day of each month at 09:30 from a cron entry on the Spark workstation (`~/bin/glossary-stage1.sh`, which invokes the local model headlessly with the task prompt in `~/bin/glossary-stage1-prompt.md`).
+  The job scans the repository for candidate new glossary terms and opens a draft pull request titled "Glossary candidates YYYY-MM" containing only the candidate list (`reviews/YYYYMMDD-HHMM-copilot-glossary-candidates.yaml`); it makes no glossary edits and does not run the linking tool.
+  Stage 2 (curation of the candidate list, glossary edits, hyperlink augmentation) proceeds manually once the maintainer has reviewed the draft PR.
+  Run logs are kept in `~/logs/glossary-stage1-*.log`. If the machine is unavailable when the job is due, that month's run is skipped; the job may also be triggered manually at any time.
