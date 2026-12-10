@@ -1,4 +1,4 @@
-# Draft ASDL for HOL and the SPaDE Repository
+# Draft ASDL for HOL in the SPaDE Repository
 
 **Status:** first draft for discussion. This is an abstract syntax, not a storage format or a completed formal specification.
 
@@ -17,25 +17,38 @@ Working down from the top we have:
 - The Literal Layer
 - The Atomic Layer
 
+T-expressions come as a byte sequence and a tuple of child T-expressions.
+The byte sequences serve two distinct roles.
+They identify constructors, which given a particular tuple of child T-expressions, determine the kind of abstract syntax node being represented and the particular variant of that node.
 
+As we approach the leaves, they then carry literal values, such as integers or strings, or composite structures formed from them.
 
-
-There are two distinct ways in which T-expressions serve as abstract syntax, which arise from considering each abstract structure as a tree with nodes and leaves.
 
 - Nodes
   The nodes in such a structure correspond to constructors in the abstract syntax.
   Each such constructor has a name, and a sequence of child nodes corresponding to its arguments in the abstract syntax.
   The T-expression representing a node carries the name of the constructor in its bytes sequence, and its children correspond constituent T-expressions.
+
 - Leaves
   The leaves in the tree represent literal values which as far as the grammar is concerned are indivisible, such as integers or strings.
   They may also be more structured but that structure is not stipulated by the abstract syntax.
 
-
-
-
-
-
 ## Syntax
+
+The role of the repository is to define a variety of logical contexts, which may be thought of as vocabularies or languages.
+To do that it associates names (the vocabulary) with values or constraints (limitations on value expressed by predicates).
+Maintenance of consistency is essential, and this is realised by starting with a coherent and rich abstract ontology, requiring that the meanings assigned to names are values in that ontology, and preventing equivocation by ensuring that each name has a unique and well-defined interpretation.
+
+### The Repository Layer
+
+The repository layer is primarily a way of giving unique names to values, and of grouping those named values into a hierarchy of logical contexts or theories.
+
+Theorems are the logical consequences of the various definitions in a given logical context, and it is essential that the record of the context in which a theorem is derived is preserved, even in the face of subsequent evolution of those contexts.
+This is why SPaDE repos are WORM (Write Once, Read Many) stores.
+
+This means that if changes are made to the definitions in a logical context, a new version of that context must be created rather than modifying the existing one, and requires that the new versions have distinct names.
+So at the top level of the repository we have a folder-like structure in which each increment (version, commit) of the repository corresponds to a new version of a logical context or theory.
+We also allow *branches* which form the next layer of the repository.
 
 ```asdl
 simple_name = Name(string bytes)

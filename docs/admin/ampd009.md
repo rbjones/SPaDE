@@ -24,6 +24,8 @@ Open `http://127.0.0.1:3000` in a browser on the client machine. OpenHands is al
 
 ### Copilot Chat
 
+[this does not seem to work any more, but the method below for copilot CLI should work]
+
 VS Code Chat can use the Spark model as a custom endpoint. In VS Code, run **Chat: Manage Language Models**, choose **Add Models**, then **Custom Endpoint**. Select **Chat Completions** and configure the endpoint as `http://127.0.0.1:8000/v1/chat/completions`. When prompted for an API key, use `local-llm`; vLLM does not enforce API-key authentication, but the setup expects a value. Set the model ID to the service's current ID from `http://127.0.0.1:8000/v1/models`—currently `qwen3.8-flash-next`—and enable tool calling to use the model in agent mode. Then select the added model in Chat's model picker. After a model switch, update the custom endpoint's model ID to the new `VLLM_SERVED_MODEL_NAME` as described in [amms010.md](amms010.md).
 
 This configures the chat and agent experience, not Copilot inline code completions. Copilot Business or Enterprise administrators may need to enable BYOK for the organization.
@@ -42,9 +44,49 @@ export COPILOT_PROVIDER_MAX_OUTPUT_TOKENS=32768
 copilot
 ```
 
+The shell script SPaDE/common/locop.sh invokes copilot after setting up the necessary environment variables for the vLLM endpoint.
+
 Here, `gpt-4.1` is the recognized model profile Copilot CLI uses for its agent configuration; `qwen3.8-flash-next` is the id `/v1/models` reports. Setting only `COPILOT_MODEL` to the served id made this CLI send a custom-tool schema that vLLM rejects. Keep `COPILOT_PROVIDER_MODEL_ID=gpt-4.1` and set `COPILOT_PROVIDER_WIRE_MODEL` to the served id. That pair was tested with a completion and a shell tool call against the previous served model. Leave `COPILOT_PROVIDER_WIRE_API` unset (its default is Chat Completions).
 
 The token limits sum to this model's context of 500000. The output allowance is 32768 so a reasoning pass can finish and still emit a tool call. After a further model switch, set `COPILOT_PROVIDER_WIRE_MODEL` to the ID reported by `/v1/models` and adjust the token limits to that model's configured context. vLLM does not require an API key, so `COPILOT_PROVIDER_API_KEY` can be left unset. Run `copilot help providers` for provider configuration details.
+
+## Grok build
+
+Grok can also be invoked to use the local vLLM.
+
+To access the LLM on the local spark the following entry should be added to the ~/.grok/config.toml file:
+
+```toml
+model.spark]
+model = "qwen3.8-flash-next"
+base_url = "http://127.0.0.1:8000/v1"
+name = "Spark vLLM"
+api_backend = "chat_completions"
+api_key = "local-llm"
+stream_tool_calls = false
+context_window = 500000
+```
+
+This has been done on both the MacBook and the Spark.
+
+To use that model, grok should be invoked thus:
+
+```bash
+grok --model spark
+```
+
+or for a non-interactive task:
+
+```bash
+grok -m spark --single "your task"
+```
+
+If this is done on the macbook then the SSH tunnel must be established to forward the local vLLM endpoint from the Spark to the MacBook.
+Here's an alternative way to establish the SSH tunnel (omitting port 3000 required by openhands):
+
+```bash
+ssh -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -L 8000:127.0.0.1:8000 rbj-spark1
+```
 
 ## Working relationship: MacBook and Spark
 

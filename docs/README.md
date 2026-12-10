@@ -97,7 +97,7 @@ The second with the architecture and fundamental core of the deductive intellige
 - [tlcd002.md](./tlcd002.md) - The SPaDE Root Theory
 - [tlcd003.md](./tlcd003.md) - Strong Infinity
 - [tlcd004.md](./tlcd004.md) - The Theory of T-expressions
-- [tlcd005.md](./tlcd005.md) - Draft ASDL for HOL and the SPaDE Repository
+- [tlcd005.md](./tlcd005.md) - Draft ASDL for HOL in the SPaDE Repository
 
 ## Chat Logs
 

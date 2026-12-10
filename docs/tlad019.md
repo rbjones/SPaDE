@@ -67,7 +67,6 @@ e.g. we have to start with an idea of how a grammar will be represented as a T-e
 2. A semantics for that grammar description language
 3. The syntax of the SPaDE respository expressed in that grammar using that T-expression representation.
 
-
 ### Facilities Supported for the Grammars
 
 The first is the constructors, destructors and discriminators for the syntactic categories described by the grammar, and the checking of well-formedness of T-expressions according to the grammar.
