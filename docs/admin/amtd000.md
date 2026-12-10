@@ -10,9 +10,9 @@ A first step in that direction is the transfer into a SPaDE native repository of
 For that reason, we will continually seek to render substantive content in formal content, though clear communication will for some time continue to depend on the use of natural English.
 
 In addition to providing here links to the task descriptions which properly belong in the admistrative and project management domains, this document will identify and link to the meta-tasks covering each of the main project areas.
-Those meta-tasks will be documented in the directory housing the subsystem and will task description number zero in that directory.
+Those meta-tasks will be documented in the directory housing the subsystem as task description number zero in that directory.
 
-The rest of this document is structued as follows:
+The rest of this document is structured as follows:
 
 - [Meta-Task Descriptions](#meta-tasks-descriptions)
 - [Administrative Tasks](#administrative-tasks)
@@ -25,7 +25,7 @@ These meta-tasks correlate with directories in the SPaDE repository, and represe
 
 The current set of subsystem meta-task documents includes the following:
 
-- amtd000: Admin meta-task-description (this documents)
+- amtd000: Admin meta-task-description (this documents the administrative meta-task)
 - [tltd000](../tltd000.md): Philosophy and Architecture meta-task-description
 - [krtd000](../../kr/krtd000.md): Knowledge Representation meta-task-description
 - [dktd000](../../dk/dktd000.md): Deductive Kernel meta-task-description
