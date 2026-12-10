@@ -34,6 +34,7 @@ Despite the extent to which SPaDE may prove to be multi-lingual, it is not inten
 Nevertheless, representations there must be, and choice of representation is a critical aspect of the system's design and functionality.
 
 Related documents include:
+
 - [A Candidate ASDL for SPaDE](tlad018.md)
 - [Multilingual Aspects of SPaDE](tlad017.md)
 - [ASN1 Generic Abstract Syntax](tlad016.md)
