@@ -6,7 +6,7 @@ The purpose of this task is to incrementally augment the [SPaDE](../tlad001.md#s
 
 The procedure for glossary augmentation is defined in [ampd007.md](ampd007.md).
 
-The project documentation in scope consists of .md files in the SPaDE repository, excluding the `reviews/` and `retro/` directories and any directory whose name begins with `.`.
+The project documentation in scope consists of .md files in the SPaDE repository, excluding the `reviews/`, `retro/` and `tools/` directories and any directory whose name begins with `.`.
 
 ## Background
 

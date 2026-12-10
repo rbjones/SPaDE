@@ -3,7 +3,7 @@
 ## Purpose and Scope
 
 The purpose of this task is to maintain access to the [SPaDE](../tlad001.md#spade) project glossary by incrementally adding links from documentation to glossary entries as changes occur.
-The project documentation in scope consists of all .md files in the [SPaDE](../tlad001.md#spade) project directory and its subdirectories, excluding the `reviews/` and `retro/` directories and any directory whose name begins with `.`.
+The project documentation in scope consists of all .md files in the [SPaDE](../tlad001.md#spade) project directory and its subdirectories, excluding the `reviews/`, `retro/` and `tools/` directories and any directory whose name begins with `.`.
 
 ## Background
 
