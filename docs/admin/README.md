@@ -46,7 +46,7 @@ Meanwhile the documentation falls into the following categories:
 - [amms004.md](amms004.md) Collaborative Guidelines
 - [amms005.md](amms005.md) Guidance for AI Contributions
 - [amms006.md](amms006.md) Glossary Link Maintenance
-- [amms007.md](amms007.md) Glossary Augmentation Procedure (historic, pro-tem)
+- [amms007.md](amms007.md) Glossary Augmentation Procedure (historic; superseded by [ampd007.md](ampd007.md))
 - ~~[amms008.md](amms008.md)~~ LLM Wiki, in progress and not authoritative
 - ~~[amms009.md](amms009.md)~~ Agentic development team: roles and where work is written
 - [amms010.md](amms010.md) DGX Spark software baseline

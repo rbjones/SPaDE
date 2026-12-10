@@ -11,15 +11,19 @@ Usage:
 
 Options:
     --dry-run           Show what changes would be made without modifying files
-    --since DATE        Process only files modified since DATE (git format, e.g., '2024-10-01')
-    --new-terms-only    Only check for new terms in unchanged files (requires --since)
+    --since DATE        Classification baseline (git format, e.g., '2024-10-01') splitting
+                        files into changed vs unchanged; it is not an update scope —
+                        changed files get all glossary terms applied, and unchanged
+                        files are scanned too for terms that now match.
+                        If omitted, the date of the latest reviews/*-glossary-links.md report is used
+    --new-terms-only    Not yet implemented: all files are still processed with all terms
     --files FILE...     Process only specified files
     --report PATH       Generate markdown report at PATH (default: auto-generate in reviews/)
     --author NAME       Author name for report (default: 'copilot')
 
 The script:
 1. Dynamically loads glossary terms from amcd002.py
-2. Scans markdown files (excluding reviews/ and retro/)
+2. Scans markdown files (excluding reviews/, retro/, tools/ and hidden dirs)
 3. Adds hyperlinks to the glossary while:
    - Preserving original text capitalization
    - Avoiding terms in code blocks, headings, or existing links
@@ -27,8 +31,11 @@ The script:
    - Using correct relative paths from each file to the glossary
 
 Incremental Mode (--since):
-- Changed files: Check for ALL glossary terms
-- Unchanged files: Check only for new terms (with --new-terms-only)
+- The date is a changed/unchanged classification baseline, not an update scope:
+  every in-scope file is processed.
+- Changed files: link updates applied for ALL glossary terms
+- Unchanged files: scanned for terms that now match where they previously did not
+  (restricting them to newly added terms, --new-terms-only, is not yet implemented)
 """
 
 import re
@@ -43,6 +50,9 @@ from amcd002 import extract_glossary_terms
 
 # Define the glossary path
 GLOSSARY_PATH = "docs/tlad001.md"
+
+# Directories excluded from scanning (hidden directories are also skipped)
+EXCLUDED_DIRS = ['reviews', 'retro', 'tools']
 
 
 EMPHASIS_PATTERN = re.compile(r'(?<!\\)(\*\*|__|\*|_)(?!\s)(.+?)(?<!\s)\1', re.DOTALL)
@@ -262,11 +272,11 @@ def get_modified_files_since(since_date):
             if line and line.endswith('.md'):
                 # Check if file exists and is in scope
                 if os.path.exists(line):
-                    # Exclude reviews, retro, and hidden directories
+                    # Exclude reviews, retro, tools and hidden directories
                     parts = Path(line).parts
-                    if not any(p.startswith('.') or p in ['reviews', 'retro'] for p in parts):
+                    if not any(p.startswith('.') or p in EXCLUDED_DIRS for p in parts):
                         if line != GLOSSARY_PATH:
-                            files.add(line)
+                            files.add(os.path.normpath(line))
         
         return sorted(files)
     except subprocess.CalledProcessError:
@@ -279,13 +289,13 @@ def get_all_markdown_files():
     md_files = []
     for root, dirs, files in os.walk('.'):
         # Skip excluded directories
-        dirs[:] = [d for d in dirs if not d.startswith('.') and d not in ['reviews', 'retro']]
-        
+        dirs[:] = [d for d in dirs if not d.startswith('.') and d not in EXCLUDED_DIRS]
+
         for file in files:
             if file.endswith('.md'):
-                filepath = os.path.join(root, file)
+                filepath = os.path.normpath(os.path.join(root, file))
                 # Skip the glossary itself
-                if filepath.replace('./', '') != GLOSSARY_PATH:
+                if filepath != GLOSSARY_PATH:
                     md_files.append(filepath)
     
     return sorted(md_files)
@@ -405,8 +415,8 @@ def main():
     
     parser = argparse.ArgumentParser(description='Add glossary links to SPaDE documentation')
     parser.add_argument('--dry-run', action='store_true', help='Show changes without modifying files')
-    parser.add_argument('--since', help='Process files modified since DATE (git format)')
-    parser.add_argument('--new-terms-only', action='store_true', help='Only check for new terms in unchanged files')
+    parser.add_argument('--since', help='Changed/unchanged classification baseline DATE (all files are still processed); defaults to latest reviews/ linking report date')
+    parser.add_argument('--new-terms-only', action='store_true', help='Not yet implemented: all files processed with all terms')
     parser.add_argument('--files', nargs='+', help='Process only specified files')
     parser.add_argument('--report', help='Path for markdown report (default: auto-generate)')
     parser.add_argument('--author', default='copilot', help='Author name for report')
@@ -439,30 +449,38 @@ def main():
     # Determine which files to process
     if args.files:
         # Process specified files
-        md_files = args.files
+        md_files = [os.path.normpath(f) for f in args.files]
         changed_files = set(md_files)
         unchanged_files = []
-    elif args.since:
-        # Incremental mode
-        changed_files = set(get_modified_files_since(args.since))
-        all_files = set(get_all_markdown_files())
-        unchanged_files = sorted(all_files - changed_files)
-        
-        print(f"Found {len(changed_files)} changed files since {args.since}", file=sys.stderr)
-        print(f"Found {len(unchanged_files)} unchanged files", file=sys.stderr)
-        
-        stats['last_review_date'] = args.since
-        
-        # For unchanged files with --new-terms-only, we would need to track old terms
-        # For now, process all unchanged files with all terms
-        if args.new_terms_only:
-            # This would require loading old terms from a previous run
-            # For simplicity, we'll process with all terms but note this in stats
-            stats['issues'].append("--new-terms-only specified but old term list not available")
     else:
-        # Process all files
-        changed_files = set(get_all_markdown_files())
-        unchanged_files = []
+        # Auto-detect the baseline date from the latest linking review report
+        if not args.since:
+            latest_review = find_last_glossary_review()
+            if latest_review:
+                m = re.match(r'(\d{4})(\d{2})(\d{2})', latest_review.name)
+                if m:
+                    args.since = f"{m.group(1)}-{m.group(2)}-{m.group(3)}"
+                    print(f"No --since given: using last review date "
+                          f"{args.since} from {latest_review.name}", file=sys.stderr)
+        if args.since:
+            # Incremental mode
+            changed_files = set(get_modified_files_since(args.since))
+            all_files = set(get_all_markdown_files())
+            unchanged_files = sorted(all_files - changed_files)
+
+            print(f"Found {len(changed_files)} changed files since {args.since}", file=sys.stderr)
+            print(f"Found {len(unchanged_files)} unchanged files", file=sys.stderr)
+
+            stats['last_review_date'] = args.since
+
+            if args.new_terms_only:
+                stats['issues'].append(
+                    "--new-terms-only is not implemented; "
+                    "all files processed with all terms")
+        else:
+            # Process all files
+            changed_files = set(get_all_markdown_files())
+            unchanged_files = []
     
     # Convert changed_files to list for processing
     md_files = sorted(changed_files)
@@ -488,8 +506,8 @@ def main():
     stats['changed_files_count'] = len(md_files)
     stats['total_files_processed'] = len(md_files)
     
-    # Process unchanged files if in incremental mode
-    if args.since and not args.new_terms_only:
+    # Process unchanged files in incremental mode (all terms; see --new-terms-only note)
+    if args.since:
         print(f"\nProcessing {len(unchanged_files)} unchanged files...", file=sys.stderr)
         for filepath in unchanged_files:
             try:
