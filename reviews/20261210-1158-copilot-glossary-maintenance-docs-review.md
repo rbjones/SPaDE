@@ -67,3 +67,19 @@ unchanged by dry-runs.
 
 Note: a further "pro-tem" typo remains in amms012.md and ampd012.md, outside
 glossary scope; left untouched.
+
+## Follow-up: response to PR review (2026-12-10, copilot)
+
+Copilot's review of the resulting PR identified three wording inaccuracies,
+all accepted and corrected:
+
+1. `--since` is a changed/unchanged classification baseline, not an update
+   scope: unchanged files are also scanned. Clarified in the `amcd001.py`
+   docstring, option help and "Incremental Mode" note.
+2. The extractor accepts `####` headings (sub-entry variations, e.g.
+   `#### Deep Embedding` in `docs/tlad001.md`) and bold list items, not only
+   `###` headings. Corrected in amms006.md (Glossary Terms, Adding New
+   Glossary Terms, Troubleshooting).
+3. amtd002.md Reporting item downgraded to partially implemented: report
+   generation and baseline detection are implemented; comparison of results
+   against previous reviews is not.

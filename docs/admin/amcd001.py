@@ -11,8 +11,11 @@ Usage:
 
 Options:
     --dry-run           Show what changes would be made without modifying files
-    --since DATE        Process only files modified since DATE (git format, e.g., '2024-10-01');
-                        if omitted, the date of the latest reviews/*-glossary-links.md report is used
+    --since DATE        Classification baseline (git format, e.g., '2024-10-01') splitting
+                        files into changed vs unchanged; it is not an update scope —
+                        changed files get all glossary terms applied, and unchanged
+                        files are scanned too for terms that now match.
+                        If omitted, the date of the latest reviews/*-glossary-links.md report is used
     --new-terms-only    Not yet implemented: all files are still processed with all terms
     --files FILE...     Process only specified files
     --report PATH       Generate markdown report at PATH (default: auto-generate in reviews/)
@@ -28,9 +31,11 @@ The script:
    - Using correct relative paths from each file to the glossary
 
 Incremental Mode (--since):
-- Changed files: Check for ALL glossary terms
-- Unchanged files: Also checked for all terms; restricting them to newly
-  added terms (--new-terms-only) is not yet implemented
+- The date is a changed/unchanged classification baseline, not an update scope:
+  every in-scope file is processed.
+- Changed files: link updates applied for ALL glossary terms
+- Unchanged files: scanned for terms that now match where they previously did not
+  (restricting them to newly added terms, --new-terms-only, is not yet implemented)
 """
 
 import re
@@ -410,7 +415,7 @@ def main():
     
     parser = argparse.ArgumentParser(description='Add glossary links to SPaDE documentation')
     parser.add_argument('--dry-run', action='store_true', help='Show changes without modifying files')
-    parser.add_argument('--since', help='Process files modified since DATE; defaults to latest reviews/ linking report date')
+    parser.add_argument('--since', help='Changed/unchanged classification baseline DATE (all files are still processed); defaults to latest reviews/ linking report date')
     parser.add_argument('--new-terms-only', action='store_true', help='Not yet implemented: all files processed with all terms')
     parser.add_argument('--files', nargs='+', help='Process only specified files')
     parser.add_argument('--report', help='Path for markdown report (default: auto-generate)')

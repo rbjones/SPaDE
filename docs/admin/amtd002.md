@@ -86,7 +86,7 @@ The following enhancements for incremental operation are required:
    - Handle compound terms by processing longer phrases first
 2. **File filtering**: Accept list of files to process based on git change detection — implemented (`--files`, `--since`).
 3. **Term filtering**: Accept list of new terms to check in unchanged files — **not implemented**. `--new-terms-only` is accepted but ignored, so unchanged files are scanned for all terms. This is a safe superset of the specified behaviour but reports more candidate links than the incremental policy implies.
-4. **Reporting**: Generate comparison report showing links added vs previous review — implemented (`--report`, default `reviews/YYYYMMDD-HHMM-author-glossary-links.md`).
+4. **Reporting**: Generate comparison report showing links added vs previous review — **partially implemented**: the run report itself is generated (`--report`, default `reviews/YYYYMMDD-HHMM-author-glossary-links.md`), and the latest linking report in `reviews/` supplies the `--since` classification baseline; but comparison of results against previous reviews is not implemented — the report contains current-run statistics only.
 
 The script should avoid linking terms in code blocks, existing links, and headings.
 

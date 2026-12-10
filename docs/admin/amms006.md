@@ -54,8 +54,11 @@ The script:
 
 ### Glossary Terms
 
-Terms are not hard-coded: they are read from the `###` entry headings of
-`docs/tlad001.md` on every run. To see the current list:
+Terms are not hard-coded: they are read from `docs/tlad001.md` on every run,
+via the extractor in `amcd002.py`, which recognises term entries at `###` and
+`####` heading level (main entries and sub-entry variations such as
+`#### Deep Embedding`) plus bold list items such as `- **Term**:` (the colon
+and an inline link to a fuller treatment are optional). To see the current list:
 
 ```bash
 python3 docs/admin/amcd002.py --output text
@@ -81,10 +84,11 @@ The script should be run:
 ## Adding New Glossary Terms
 
 No script edits are required. Add the entry to `docs/tlad001.md` under the
-correct letter heading, using a `### Term Name` heading (optionally linking to
-a fuller treatment elsewhere), then run the linker with `--dry-run` to preview
-and without `--dry-run` to apply. Longer phrases are matched before shorter
-ones automatically.
+correct letter heading, using a `### Term Name` heading — or a `####` heading
+for a variation of an existing `###` term — (optionally linking to a fuller
+treatment elsewhere), then run the linker with `--dry-run` to preview and
+without `--dry-run` to apply. Longer phrases are matched before shorter ones
+automatically.
 
 ## Automation Considerations
 
@@ -181,7 +185,9 @@ Possible causes:
 1. The term is in a code block (intentionally skipped)
 2. The term is in a heading (intentionally skipped)
 3. The term is already in a link (intentionally skipped)
-4. The term heading in `docs/tlad001.md` is not at `###` level, so it is not extracted
+4. The term in `docs/tlad001.md` is not in a recognised entry form (`###` or
+   `####` heading, or `- **Term**:` bold list item), so it is not extracted
+   (see Glossary Terms above)
 
 ## See Also
 
