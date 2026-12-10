@@ -1,8 +1,8 @@
-# Glossary Augmentation Procedure (historic, pro-tem)
+# Glossary Augmentation Procedure (historic)
 
 ## Status
 
-This document records the status-quo procedure as it existed before the current revision of the glossary maintenance workflow. It is retained for continuity and auditability, and should be treated as a historical baseline rather than as the final active standard unless no replacement has yet been adopted.
+This document records the status-quo procedure as it existed before the current revision of the glossary maintenance workflow. It has been superseded by [ampd007.md](ampd007.md) as the active procedure, and is retained for continuity and auditability only.
 
 ## Purpose
 

@@ -10,7 +10,7 @@ The scope includes creating new scripts and enhancing existing scripts in the `d
 
 The glossary procedures have been defined and documented:
 
-- [amms007.md](amms007.md) - Method for glossary augmentation
+- [ampd007.md](ampd007.md) - Method for glossary augmentation (originally amms007.md)
 - [amtd002.md](amtd002.md) - Task description for incremental glossary linking
 - [amtd003.md](amtd003.md) - Task description for glossary augmentation
 
@@ -52,12 +52,12 @@ Scripts must follow project naming conventions (subsystem **am** + document kind
 
 **Purpose**: Identify potential terms for glossary augmentation.
 
-**Requirements** (per [amtd003.md](amtd003.md) and [amms007.md](amms007.md)):
+**Requirements** (per [amtd003.md](amtd003.md) and [ampd007.md](ampd007.md)):
 
 - Scan documentation for technical terminology not in the glossary
 - Filter by frequency and importance
 - Output candidate list with usage contexts
-- Support the term discovery process described in [amms007.md](amms007.md)
+- Support the term discovery process described in [ampd007.md](ampd007.md)
 
 ## Deliverables
 

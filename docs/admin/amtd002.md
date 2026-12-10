@@ -77,16 +77,16 @@ Special cases:
 
 A Python script is available at `docs/admin/amcd001.py` to assist with this task.
 
-**Required enhancements for incremental operation**:
+The following enhancements for incremental operation are required:
 
-1. **Dynamic term extraction**: Parse glossary file to extract all terms automatically
+1. **Dynamic term extraction**: Parse glossary file to extract all terms automatically — implemented; `amcd001.py` loads terms from `docs/tlad001.md` through `amcd002.py`.
    - Extract ### headers as primary terms
    - Extract variations from `- **Term**:` list items  
    - Extract #### headers if used for term variations (per linting guidelines)
    - Handle compound terms by processing longer phrases first
-2. **File filtering**: Accept list of files to process based on git change detection
-3. **Term filtering**: Accept list of new terms to check in unchanged files
-4. **Reporting**: Generate comparison report showing links added vs previous review
+2. **File filtering**: Accept list of files to process based on git change detection — implemented (`--files`, `--since`).
+3. **Term filtering**: Accept list of new terms to check in unchanged files — **not implemented**. `--new-terms-only` is accepted but ignored, so unchanged files are scanned for all terms. This is a safe superset of the specified behaviour but reports more candidate links than the incremental policy implies.
+4. **Reporting**: Generate comparison report showing links added vs previous review — implemented (`--report`, default `reviews/YYYYMMDD-HHMM-author-glossary-links.md`).
 
 The script should avoid linking terms in code blocks, existing links, and headings.
 

@@ -16,26 +16,35 @@ The `amcd001.py` script in this directory automates the process of adding glossa
 
 ### Usage
 
-To preview what changes would be made (dry run):
+Run the script from the repository root. To preview what changes would be made (dry run):
 
 ```bash
 cd /path/to/SPaDE
-python3 docs/admin/add_glossary_links.py --dry-run
+python3 docs/admin/amcd001.py --dry-run
 ```
 
 To apply the changes:
 
 ```bash
 cd /path/to/SPaDE
-python3 docs/admin/add_glossary_links.py
+python3 docs/admin/amcd001.py
 ```
+
+By default the script derives its baseline from the most recent
+`reviews/*-glossary-links.md` report. Other options:
+
+- `--since DATE` — override the baseline date (git format, e.g. `2025-11-04`)
+- `--files FILE...` — process only the specified files
+- `--report PATH` — write the review report to PATH (default: auto-named under `reviews/`)
+- `--author NAME` — author name in the report filename (default: `copilot`)
+- `--new-terms-only` — accepted but not yet implemented; all terms are checked in all files
 
 ### What the Script Does
 
 The script:
 
-1. Scans all markdown files in the repository (excluding `reviews/` and `retro/` directories)
-2. Identifies occurrences of glossary terms defined in `docs/tlad001.md`
+1. Scans all markdown files in the repository (excluding `reviews/`, `retro/`, `tools/` and hidden directories)
+2. Loads glossary terms dynamically by parsing `docs/tlad001.md` with `amcd002.py`
 3. Adds hyperlinks to the glossary while:
    - Preserving original text capitalization
    - Avoiding terms in code blocks, headings, or existing links
@@ -45,17 +54,12 @@ The script:
 
 ### Glossary Terms
 
-The script currently links the following 20 terms and their variations:
+Terms are not hard-coded: they are read from the `###` entry headings of
+`docs/tlad001.md` on every run. To see the current list:
 
-- Declarative Knowledge
-- Deduction / Deductive Engineering
-- Diasporic / Diasporic Repository
-- Epistemology / Epistemological Stack
-- Focal / Focal Intelligence / Focal AI / Focal Engineering / Focal Tower
-- The Singularity / Singular Focus
-- SPaDE
-- Synthetic Epistemology / Synthetic Philosophy
-- Terran / Terran Diaspora / Terran Diasporic Repository
+```bash
+python3 docs/admin/amcd002.py --output text
+```
 
 ### Important Notes
 
@@ -74,14 +78,13 @@ The script should be run:
 2. **After adding substantial new documentation** that may contain glossary terms
 3. **Periodically** (e.g., quarterly) to catch any terms that were added in new content
 
-## Updating the Script
+## Adding New Glossary Terms
 
-When new terms are added to the glossary:
-
-1. Open `docs/admin/add_glossary_links.py`
-2. Update the `TERMS` list with the new term and its anchor
-3. Ensure longer phrases are listed before shorter ones to avoid partial matches
-4. Test with `--dry-run` before applying changes
+No script edits are required. Add the entry to `docs/tlad001.md` under the
+correct letter heading, using a `### Term Name` heading (optionally linking to
+a fuller treatment elsewhere), then run the linker with `--dry-run` to preview
+and without `--dry-run` to apply. Longer phrases are matched before shorter
+ones automatically.
 
 ## Automation Considerations
 
@@ -117,22 +120,15 @@ However, automatic link addition in CI/CD is not recommended without human revie
 
 ## Example
 
-Suppose you add a new term "Metatheory" to the glossary with anchor `#metatheory`.
+Suppose you add a new term "Metatheory" to the glossary.
 
-1. Edit `docs/admin/add_glossary_links.py`:
-
-   ```python
-   TERMS = [
-       # ... existing terms ...
-       ("Metatheory", "#metatheory"),
-       # ... more terms ...
-   ]
-   ```
+1. Add the entry to `docs/tlad001.md` (the `#metatheory` anchor is derived
+   from the heading automatically).
 
 2. Run a dry-run:
 
    ```bash
-   python3 docs/admin/add_glossary_links.py --dry-run
+   python3 docs/admin/amcd001.py --dry-run
    ```
 
 3. Review the output to see where "Metatheory" would be linked
@@ -140,7 +136,7 @@ Suppose you add a new term "Metatheory" to the glossary with anchor `#metatheory
 4. Apply the changes:
 
    ```bash
-   python3 docs/admin/add_glossary_links.py
+   python3 docs/admin/amcd001.py
    ```
 
 5. Review the changes:
@@ -185,10 +181,13 @@ Possible causes:
 1. The term is in a code block (intentionally skipped)
 2. The term is in a heading (intentionally skipped)
 3. The term is already in a link (intentionally skipped)
-4. The term is not in the `TERMS` list in the script
+4. The term heading in `docs/tlad001.md` is not at `###` level, so it is not extracted
 
 ## See Also
 
 - [docs/tlad001.md](../tlad001.md) - The SPaDE Glossary
-- [docs/admin/amtd002.md](amtd002.md) - Task description for glossary link augmentation
+- [docs/admin/amcd001.py](amcd001.py) - The glossary linking script
+- [docs/admin/amcd002.py](amcd002.py) - Glossary term extractor used by the linker
+- [docs/admin/amtd002.md](amtd002.md) - Task description for incremental glossary linking
+- [docs/admin/ampd007.md](ampd007.md) - Glossary augmentation procedure
 - [reviews/20251023-1356-copilot-glossary-links.md](../../reviews/20251023-1356-copilot-glossary-links.md) - Initial glossary linking review report

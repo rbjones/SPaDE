@@ -4,7 +4,7 @@
 
 The purpose of this task is to incrementally augment the [SPaDE](../tlad001.md#spade) project glossary by identifying and drafting entries for important technical terms used in the project documentation that are not yet in the glossary.
 
-The procedure for glossary augmentation is defined in [amms007.md](amms007.md).
+The procedure for glossary augmentation is defined in [ampd007.md](ampd007.md).
 
 The project documentation in scope consists of .md files in the SPaDE repository, excluding the `reviews/` and `retro/` directories and any directory whose name begins with `.`.
 
