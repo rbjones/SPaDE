@@ -36,7 +36,7 @@ The following are settled. Do not reopen them; do silently contradicting them is
 | GPU footprint of the resident model | about 102 GiB, from the compute account of the serving process |
 | Host memory | 109 GiB used of 121 GiB; swap in use |
 | Other checkpoints on disk | `Qwen3.6-35B-A3B-NVFP4` 22 GiB, `gpt-oss-120b` 61 GiB, `Qwen3-32B-AWQ` in the HF cache |
-| Small models | none installed; the local Ollama build does CPU inference on this GPU |
+| Small models | none installed. Ollama 0.34.4 is present with a working CUDA backend for this chip, and runs on CPU only because the resident model leaves no GPU memory for a second context; see `amms010.md` §Ollama on this machine |
 | `tune` profile | specified in `~/.local/share/llm-stack/compose.yaml`, never built; `data/` and `output/` empty |
 | Checkpoint read throughput | 11.7 GB/s measured with direct reads, so weight loading is seconds and engine startup dominates |
 | Check loop | `pp-step` at `docs/admin/amcd005.py`, implemented, tested by `amte001.py` |

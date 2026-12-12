@@ -62,7 +62,7 @@ Occupancy is not a permanent pattern. The loaded model follows the outstanding w
 | L4 | Cloud frontier models: novel design reasoning, review of what local models produce | Grok and Copilot sessions, spend capped per task |
 | L3 | Large local model: reasoner, teacher, autoformalisation, long-context architecture work | `qwen3.8-flash-next` (about 102 GiB), `gpt-oss-120b`. Never co-resident with any other model |
 | L2 | Medium local model: the workhorse specialist, and where trained adapters live | `Qwen3.6-35B-A3B-NVFP4`, `Qwen3-32B-AWQ`, and the first fine-tune base |
-| L1 | Small local model: supervision, routing, triage, scheduling, bulk document passes | None installed yet. Needs a GPU path; the local Ollama build is CPU-only |
+| L1 | Small local model: supervision, routing, triage, scheduling, bulk document passes | None installed. The engine question is open: Ollama's GPU support works on this chip but cannot run beside a resident model, so the choice is a second vLLM service or an Ollama instance, pending the test in [amms010.md](amms010.md) §Ollama on this machine |
 
 - Interactive presence outranks everything; a human at a terminal owns the resident model.
 - One heavy model resident at a time. A medium workhorse is one model at a time, and it may be co-resident with a small supervisory model, which is the only pairing that fits within 121 GiB.
