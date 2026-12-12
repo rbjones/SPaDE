@@ -93,7 +93,7 @@ docker compose --profile serve logs -f vllm
 docker compose --profile serve down
 ```
 
-Ollama remains available for its local API and model-management interface, but its current ARM64 distribution does not support CUDA on this GPU and therefore uses CPU inference. GPU inference is provided by vLLM. Only one heavy model should be resident when GPU memory is needed for other work.
+Ollama remains available for its local API and model-management interface, but its current ARM64 distribution does not support CUDA on this GPU and therefore uses CPU inference. GPU inference is provided by vLLM. Only one heavy model should be resident when GPU memory is needed for other work. A medium model may be resident alongside a small one, and that pairing is the exception the rule allows; see [ampl009.md](ampl009.md) §Occupancy and promotion rules.
 
 ## Additional local checkpoints
 
@@ -111,6 +111,8 @@ The GPT-OSS directory deliberately excludes the repository's `original/` and `me
 Do not load either model alongside another resident model. The current local image, `local-llm-vllm:0.30.0-harmony`, derives from the pinned vLLM image through `Dockerfile.serve`. It replaces `openai-harmony` 0.0.8 with `oss-harmony` 0.0.11: the former cannot load the Harmony vocabulary on this ARM64 host, while the latter embeds it. Rebuild this local image when its Dockerfile or the pinned base image changes.
 
 To switch the model used by a direct OpenAI-API client such as Copilot, edit `~/.local/share/llm-stack/.env` to one of these complete configurations. The service has one model at a time; clients should use the `VLLM_SERVED_MODEL_NAME` value (or inspect `/v1/models`) after the service returns.
+
+A switch meant to be routine, as the workload-driven schedule in [ampl009.md](ampl009.md) requires, should keep `VLLM_SERVED_MODEL_NAME` fixed and change only the model path, so client configuration survives it. The per-client re-pointing described in [ampd009.md](ampd009.md) is then needed only when two models are resident at once, which the small supervisory model does by holding its own port.
 
 ```dotenv
 # NVIDIA Qwen3.6-35B-A3B-NVFP4

@@ -14,9 +14,22 @@ The work has seven parts.
 4. Choose how much of the model moves. LoRA trains small adapter matrices and leaves the base weights frozen. QLoRA does the same while the frozen base is held in a reduced precision. Full fine-tuning updates every weight.
 5. Choose the objective. Supervised training shows completed examples. Preference training shows a better answer beside a worse one. Reinforcement learning with a checker scores each attempt.
 6. Train, then repeat tasks the base model already did well, to see whether the new skill displaced them.
-7. Export the adapter, merged or kept separate, and serve it in place of the base. On this Spark the serving path is the vLLM service in [amms010.md](amms010.md). The resident model is stopped first. The machine has one GB10 and about 121 GiB of unified memory.
+7. Export the adapter and serve it. There are two ways to do this. Merge it into the base and serve the merged checkpoint, which reloads the model and stops the resident service first. Or enable multi-adapter serving, which keeps the base resident and selects the adapter per request. See [Serving an adapter](#serving-an-adapter).
 
 LoRA or QLoRA is the practical default at 70B scale. Full updates fit more easily around 30B and below. The GB10's memory bandwidth makes a run slower than a datacentre GPU of the same generation. One heavy model is resident at a time. A tuning run is scheduled so that it does not sit on top of the full-size resident model.
+
+## Serving an adapter
+
+Merging and reloading is the path the existing documents describe ([ampl009.md](ampl009.md) §How each is trained and applied). It is not the only one, and it is not chosen for any reason peculiar to this machine.
+
+Multi-adapter serving keeps the frozen base resident and holds several adapters in GPU memory at once, so a request names the adapter it wants. Switching between them is then a lookup, not a reload, and two adapters can answer requests in the same batch. That is the mechanism the incremental training programme wants: the trained increment is live while the next increment trains, and a family of adapters can share one base model in one resident slot.
+
+The serving software has the feature. The container that runs the resident model is vLLM 0.33, which provides `/v1/load_lora_adapter` and `/v1/unload_lora_adapter`, and its configuration accepts the adapter limits. Two things are not known, and both are checked by experiment rather than by reading:
+
+- The recipe that serves the current large checkpoint patches the quantization path for that hybrid NVFP4 layout. Whether it also accepts adapters has not been tested.
+- Enabling the feature takes memory from the same pool as the KV cache, and can disable some compilation paths. What it costs in throughput on the GB10 has not been measured.
+
+So the rule for now: an adapter promotion merges and reloads, and multi-adapter serving is opened as its own experiment against a medium-sized base. If that experiment passes, promotion by hot-swap replaces promotion by reload, and the reload path is kept only for rollback to a different base model.
 
 ## Software
 
