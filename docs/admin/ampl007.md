@@ -22,7 +22,7 @@ LoRA or QLoRA is the practical default at 70B scale. Full updates fit more easil
 
 Merging and reloading is the path the existing documents describe ([ampl009.md](ampl009.md) §How each is trained and applied). It is not the only one, and it is not chosen for any reason peculiar to this machine.
 
-Multi-adapter serving keeps the frozen base resident and holds several adapters in GPU memory at once, so a request names the adapter it wants. Switching between them is then a lookup, not a reload, and two adapters can answer requests in the same batch. That is the mechanism the incremental training programme wants: the trained increment is live while the next increment trains, and a family of adapters can share one base model in one resident slot.
+Multi-adapter serving keeps the frozen base resident and holds several adapters in GPU memory at once, so a request names the adapter it wants. Switching between them is then a lookup, not a reload, and two adapters can answer requests in the same batch. What that gives the incremental programme is promotion without a reload, and a family of adapters sharing one base model in one resident slot. It says nothing about running a training job beside the served base; training and serving the same model do not overlap ([ampl009.md](ampl009.md) §Occupancy and promotion rules).
 
 The serving software has the feature. The container that runs the resident model is vLLM 0.33, which provides `/v1/load_lora_adapter` and `/v1/unload_lora_adapter`, and its configuration accepts the adapter limits. Two things are not known, and both are checked by experiment rather than by reading:
 

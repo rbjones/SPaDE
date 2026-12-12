@@ -40,7 +40,8 @@ Step 4 is the gate on the whole phase. If a prompted baseline is already adequat
 
 | Measurement | Feeds |
 | --- | --- |
-| ProofPower acceptance rate, trained against untrained, on held-out theories | The promotion decision, and ampl008 Phase 4 |
+| ProofPower acceptance rate of the baseline on held-out theories | The early-exit decision, and ampl008 Phase 2 |
+| The same rate with the adapter, against the baseline row | The promotion decision, and ampl008 Phase 4 — only when a training run was commissioned |
 | General coding and maths regression | Forgetting, as a drop on work the base already did |
 | Cold load time per checkpoint, engine startup included | The switch policy in [ampl009.md](ampl009.md) |
 | Throughput cost of `--enable-lora` on the served base | Whether promotion hot-swaps or reloads |

@@ -112,7 +112,7 @@ Do not load either model alongside another resident model. The current local ima
 
 To switch the model used by a direct OpenAI-API client such as Copilot, edit `~/.local/share/llm-stack/.env` to one of these complete configurations. The service has one model at a time; clients should use the `VLLM_SERVED_MODEL_NAME` value (or inspect `/v1/models`) after the service returns.
 
-A switch meant to be routine, as the workload-driven schedule in [ampl009.md](ampl009.md) requires, should keep `VLLM_SERVED_MODEL_NAME` fixed and change only the model path, so client configuration survives it. The per-client re-pointing described in [ampd009.md](ampd009.md) is then needed only when two models are resident at once, which the small supervisory model does by holding its own port.
+A switch meant to be routine, as the workload-driven schedule in [ampl009.md](ampl009.md) requires, should keep `VLLM_SERVED_MODEL_NAME` fixed so clients address the same name before and after. Only the name is stable: the rest of the target checkpoint's configuration (tool-call parser, context limit, memory cap) must be applied with it, and client token budgets adjusted to the new context. The per-client re-pointing described in [ampd009.md](ampd009.md) is then needed only when two models are resident at once, which the small supervisory model does by holding its own port.
 
 ```dotenv
 # NVIDIA Qwen3.6-35B-A3B-NVFP4
