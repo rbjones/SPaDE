@@ -31,7 +31,7 @@ The MCP operator's own account is in [ampl007.md](ampl007.md): left untrained wh
 
 **Generalist.** The current resident `qwen3.8-flash-next` ([amms010.md](amms010.md)). It is the default application mode for workloads 1, 2 and 5 — a `copilot-local` session for interaction, a headless `copilot-local -p` run under cron or a timer for delegated tasks, direct `/v1` batch calls for document passes. It is promoted by being the best scoring baseline; it is never displaced by an adapter that fails a regression check.
 
-**Specifier.** Trained exactly as ampl008 lays out: supervised pass over the `hol`, `zed` and `daz` literate sources, then controlled repair pairs, then trajectories from the `pp-step` harness. Applied as the resident model — generalist weights with the specifier adapter merged — during specification-heavy task windows and architect sessions. Its standing evidence is the write and repair hold-out suite of [ampl006.md](ampl006.md) and the ProofPower acceptance rates ampl008 requires.
+**Specifier.** Trained exactly as ampl008 lays out: supervised pass over the `hol`, `zed` and `daz` literate sources, then controlled repair pairs, then trajectories from the `pp-step` harness. Applied during specification-heavy task windows and architect sessions. It reaches the served model by one of the two routes in [ampl007.md](ampl007.md) §Serving an adapter: merged into the base and reloaded, which is the selected policy for the first promotion, or selected per request by a multi-adapter server, which is opened as its own experiment. Its standing evidence is the write and repair hold-out suite of [ampl006.md](ampl006.md) and the ProofPower acceptance rates ampl008 requires.
 
 **Proof searcher.** This is where the alpha-zero pattern lands. A context is a perfect information space; the search tree is tactic application; the evaluator is the checker. The loop has three phases and they do not share memory, so they take turns on the machine:
 
@@ -41,6 +41,8 @@ The MCP operator's own account is in [ampl007.md](ampl007.md): left untrained wh
 
 Amortified search is the point: a strong policy makes tomorrow's exploration cheaper, which is the project's own version of the singular-focus acceleration in [tlad007.md](../tlad007.md).
 
+The searcher in this roster is a development tool, and it is worth keeping the two things it is easy to confuse apart. SPaDE's own deductive intelligence is a hierarchy of policy and value networks trained by search inside perfect information spaces, one per logical context, and SPaDE makes no internal use of language models ([di/README.md](../../di/README.md), [tlad007.md](../tlad007.md)) — that is the trust property which lets the repository be a touchstone for declarative truth. What is described here is a language model used to propose steps while that hierarchy does not yet exist, or to explore spaces the hierarchy has not learned. Search may also train a specialist LLM, which is a different application with the same machinery. Work on either is external to SPaDE and reaches it through MCP.
+
 **Repository operator, code generator, onboarder.** Each follows the same admission test: prompt the generalist with the task class, measure, and train an adapter only for the failures that repeat. Applied in headless task runs against their respective judges.
 
 ## A week on the Spark
@@ -49,15 +51,29 @@ Weekday daytime belongs to interactive work: a `copilot-local` session in tmux w
 
 Nights are batch time: the glossary pass at 23:00, the ready-task queue drained headless around midnight, exploration windows from 01:00 — the policy model resident, the checker running on Grace CPUs beside it, trajectories accumulating.
 
-Weekends hold the booked events. Saturday: a training run — specifier adapter, or a policy/value refresh from the week's trajectories — with the resident serving model stopped and nothing else scheduled. Sunday: the held-out evaluation of whatever trained, reports committed, promotions decided by the principal. Any training that loses its evaluation simply leaves the roster unchanged; the record says why.
+Weekends hold the booked runs. Saturday: a training run — specifier adapter, or a policy/value refresh from the week's trajectories — with the resident serving model stopped and nothing else scheduled. Sunday: the held-out evaluation of whatever trained, reports committed, promotions decided by the principal. Any training that loses its evaluation simply leaves the roster unchanged; the record says why. Weekdays the model loaded follows the outstanding work, per §Occupancy and promotion rules.
 
 ## Occupancy and promotion rules
 
+Occupancy is not a permanent pattern. The loaded model follows the outstanding workload, so a running machine switches models. The levels below are the ones work is scheduled against.
+
+| Level | Content | Candidates on this machine |
+| --- | --- | --- |
+| L4 | Cloud frontier models: novel design reasoning, review of what local models produce | Grok and Copilot sessions, spend capped per task |
+| L3 | Large local model: reasoner, teacher, autoformalisation, long-context architecture work | `qwen3.8-flash-next` (about 102 GiB), `gpt-oss-120b`. Never co-resident with any other model |
+| L2 | Medium local model: the workhorse specialist, and where trained adapters live | `Qwen3.6-35B-A3B-NVFP4`, `Qwen3-32B-AWQ`, and the first fine-tune base |
+| L1 | Small local model: supervision, routing, triage, scheduling, bulk document passes | None installed yet. Needs a GPU path; the local Ollama build is CPU-only |
+
 - Interactive presence outranks everything; a human at a terminal owns the resident model.
-- One heavy model resident. Windows are booked, not contended: exploration and batch serve the resident policy; training stops it; the swap is itself a scheduled act.
+- One heavy model resident at a time. A medium workhorse is one model at a time, and it may be co-resident with a small supervisory model, which is the only pairing that fits within 121 GiB.
+- Model switches are a scheduled act chosen by the outstanding work, not a weekend booking. Group the work by level and run a level to completion, because a switch discards the served context and every in-flight session with it. Reading the weights is seconds; engine startup and cache rebuild dominate.
+- The serving endpoint keeps one stable name across a switch, so clients address the same model id before and after. The name is stable; the context window is not — the served model's limit and every client's token budget must be set to the new model, or requests exceed it and fail ([amms010.md](amms010.md)).
+- Training a model does not overlap serving that model. A `tune` run takes the machine, or a free memory window if the resident model is small enough to leave room.
 - Exploration must never block on training or vice versa: trajectories are a store with a growing watermark, not a hand-off.
 - Promotion of a specialist needs the held-out suite, a regression pass on general work, and the experiment record ampl008 requires. Everything else stays in the store for the next run.
 - Delegated and batch work touches the repository only through branches and pull requests ([ampd010.md](ampd010.md)); a scheduled job never merges.
+
+A task states the level its work needs, alongside the context budget, since capability and window size both change with the model. The queue sorts by level and the schedule loads to match.
 
 ## Adoption
 
