@@ -37,6 +37,7 @@ Meanwhile the documentation falls into the following categories:
 - ~~[amcl001.md](amcl001.md)~~ Chat Log: Conversational Documentation Development Procedure
 - [amcl002.md](amcl002.md) Grok web discussion links formerly listed under `drafts/`
 - [amcl003.md](amcl003.md) Session record: agentic team on the DGX Spark
+- [amcl004.md](amcl004.md) Chat log: occupancy policy and the first training phase
 
 ## Methods and standards
 
@@ -79,6 +80,7 @@ Meanwhile the documentation falls into the following categories:
 - [ampl007.md](ampl007.md) Fine-tuning for specifications and the MCP interface
 - [ampl008.md](ampl008.md) Continuous ProofPower HOL LLM training research plan
 - [ampl009.md](ampl009.md) LLM specialists for the Spark: training and applying them
+- [ampl010.md](ampl010.md) First phase: one medium model, trained for HOL specification and proof
 
 ## Task Descriptions
 
@@ -89,6 +91,7 @@ Meanwhile the documentation falls into the following categories:
 - [amtd004.md](amtd004.md) Task Description for Implementation of Glossary Automation Scripts
 - [amtd005.md](amtd005.md) Task Description — Execute Glossary Augmentation Process
 - [amtd006.md](amtd006.md) - Task Description for an interactive ProofPower session (`pp-step`)
+- [amtd007.md](amtd007.md) - Task Description for first-phase planning: reconcile the plans and write the task descriptions
 
 ## Testing and evaluation
 

@@ -13,7 +13,7 @@ Host `spark-95fb`, Ubuntu 24.04.5 LTS, kernel `7.0.0-1019-nvidia`. GPU driver 58
 | Git, Python 3.12, Make, CUDA toolkit | Present. The interactive `python3` is `~/.local/spade-venv/bin/python3`. |
 | Host PyTorch | 2.14.1+cu130 in `~/.local/az-venv`, created from `/usr/bin/python3`. A GPU matmul, a convolution, and a one-iteration tic-tac-toe run from `~/git/alphazero-general` completed on the GB10. Details are under [Host PyTorch](#host-pytorch). |
 | Docker 29.6.2 and NVIDIA Container Toolkit 1.20.0 | Present. GPU access has been verified in CUDA and vLLM containers. |
-| Ollama 0.34.4 | Installed as a user service. Its current ARM64 distribution uses CPU inference on the GB10. |
+| Ollama 0.34.4 | Installed as a user service. Its CUDA backend supports the GB10; it runs on CPU only while another server holds the GPU. See [Ollama on this machine](#ollama-on-this-machine). |
 | vLLM | The resident service is vLLM 0.33 in container `vllm`, image `qwen38-flash-dgx:v0.33`, serving `qwen3.8-flash-next`. GPU inference was also verified earlier on vLLM 0.30.0 with `Qwen/Qwen3-32B-AWQ`, NVIDIA `Qwen3.6-35B-A3B-NVFP4`, and OpenAI `gpt-oss-120b`. |
 | Additional vLLM checkpoints | Qwen3.8-Flash-Next NVFP4, Qwen3.6, and GPT-OSS are installed locally. The resident model has passed model discovery, a chat completion, and a tool call. |
 | OpenHands Agent Canvas | Installed in Docker, bound to `127.0.0.1:3000`, connected to vLLM, and smoke-tested with file and shell tools in an isolated workspace. |
@@ -54,7 +54,7 @@ Documentation and administration on this machine do not need the container. The 
 
 The initial plan was to use `llama.cpp` and `llama-server`, following NVIDIA's DGX Spark playbooks.
 The initial llama.cpp setup did not use the GB10 GPU; the cause was not established, so we switched to vLLM.”
-This records the result on this machine, not a general claim about every `llama.cpp` build.
+This records the result on this machine, not a general claim about every `llama.cpp` build. The memory contention described in [Ollama on this machine](#ollama-on-this-machine) is a candidate explanation, untested against that attempt.
 
 The resident service is container `vllm`, image `qwen38-flash-dgx:v0.33`, from the recipe at `~/.local/share/llm-stack/qwen3.8-Flash-DGX` (profile `mtp-fast`). It serves `nvidia/Qwen3.8-Flash-Next-NVFP4` revision `fc694b54fb0174e0913e6adf86691ef85a4ead47`, using the prepared hybrid checkpoint, under the name `qwen3.8-flash-next`. Context is 500000 tokens with YaRN factor 4. The tool parser is `qwen3_coder` and the reasoning parser is `qwen3`. The endpoint listens only on `127.0.0.1:8000` and has no authentication, so it must not be exposed directly to a network. In this clone, `scripts/serve.sh` publishes `127.0.0.1` only; keep that bind if the recipe is updated. The container is also attached to the `local-llm_default` Docker network.
 
@@ -93,13 +93,37 @@ docker compose --profile serve logs -f vllm
 docker compose --profile serve down
 ```
 
-Ollama remains available for its local API and model-management interface, but its current ARM64 distribution does not support CUDA on this GPU and therefore uses CPU inference. GPU inference is provided by vLLM. Only one heavy model should be resident when GPU memory is needed for other work.
+Ollama remains available for its local API and model-management interface. Its CUDA backend does support the GB10: the distributed `cuda_v13` bundle carries PTX for `sm_121a`, and startup reports the GPU as `library=CUDA compute=12.1`. It nonetheless serves on the CPU while another process holds the GPU, because a second CUDA context cannot be created in the memory the resident model reserves, and Ollama falls back silently when its device probe fails. See [Ollama on this machine](#ollama-on-this-machine). GPU inference for serving is provided by vLLM. Only one heavy model should be resident when GPU memory is needed for other work. A medium model may be resident alongside a small one, and that pairing is the exception the rule allows; see [ampl009.md](ampl009.md) §Occupancy and promotion rules.
+
+### Ollama on this machine
+
+Installed at `~/.local/ollama`, with the binary linked from `~/.local/bin/ollama` and a user service on `127.0.0.1:11434` whose model store is `~/.local/share/llm-stack/models/ollama`. The store is empty.
+
+The reason it is described as CPU-only in older notes is a log line from the first boot:
+
+```
+skipping CUDA device — compute capability not in compiled architectures  cc=1210 archs="[500 … 1000 1200]"
+```
+
+That line is the CUDA **12** bundle, correctly rejected: its architectures stop at `sm_120a`, and the GB10 is compute capability 12.1. The probe then tries the CUDA 13 bundle, and the same startup reports `inference compute … library=CUDA compute=12.1 name=CUDA0 description="NVIDIA GB10"`. Confirmed by inspection: `cuobjdump --list-ptx` on `~/.local/ollama/lib/ollama/cuda_v13/libggml-cuda.so` lists `sm_121a` among its targets. The distribution is therefore capable of GPU inference here, and earlier notes saying it "does not support CUDA on this GPU" were wrong.
+
+What stops it is memory, not kernels. With the resident vLLM model up, the container holds about 104 GiB set at `--gpu-memory-utilization 0.80` with an explicit KV allocation near 13 GiB, and any attempt to use the GPU from elsewhere fails. Measured on 12 December 2026:
+
+- `llama-server --list-devices` against the CUDA 13 bundle aborts with `CUDA error: out of memory`; Ollama logs `failure during llama-server GPU discovery` and selects `id=cpu`. A model loaded at that point reports `100% CPU` in `ollama ps`.
+- Setting `OLLAMA_LLM_LIBRARY=cuda_v13` changes nothing: same abort, same fallback.
+- The same failure appears outside Ollama. In the host PyTorch environment, `torch.cuda.is_available()` is true and the device name reads correctly, then a `torch.zeros(1024, device='cuda')` raises `CUDA error: out of memory`, with the driver logging `CUDA_ERROR_OUT_OF_MEMORY from cuDevicePrimaryCtxRetain`. Eight kilobytes is enough to fail.
+
+So the obstacle is the primary-context allocation against an exhausted budget, shared with any second GPU process, and not a property of the Ollama build. Forcing CUDA device visibility or an explicit `num_gpu` does not bypass it.
+
+**Not yet tested, and it is the test that settles the question.** Stop the vLLM container, pull a small model, and check `ollama ps`. If it reports GPU, Ollama is a usable L1 supervisor path and an alternative engine for the medium slot, and it earns its place by measurement. If it still reports CPU, the cause is something else and the finding is that much more interesting. Until that run happens, Ollama's GPU path on this machine is capable and unproven, which is the accurate status: it is not excluded for lack of support, and it is not adopted for lack of a test.
+
+Two notes for whoever runs it. Ollama and vLLM contend for one GPU, so the test needs the serving model stopped, which means the interactive endpoint is down for its duration. And benchmarks elsewhere report vLLM ahead of the llama.cpp engine on throughput and concurrency, with Ollama defaulting to a single parallel slot; those are third-party numbers, not measurements here, and the release moves fast. Check the current version and re-measure rather than trusting either claim.
 
 ## Additional local checkpoints
 
 The resident Qwen3.8 checkpoint is in the Hugging Face cache `~/.local/share/llm-stack/models/huggingface/hub/models--nvidia--Qwen3.8-Flash-Next-NVFP4`, snapshot `fc694b54fb0174e0913e6adf86691ef85a4ead47`, with the hybrid layout in the sibling directory whose name ends `-fp8hybrid`. Those weights are under the NVIDIA Open Model License and the Qwen Community License.
 
-The older GPU-serving checkpoints below are stored under `~/.local/share/llm-stack/models/checkpoints/`. They were downloaded from their public Hugging Face repositories at the immutable revisions shown. They are not Ollama models: keeping them in the vLLM model volume avoids the CPU-only Ollama path on this GB10.
+The older GPU-serving checkpoints below are stored under `~/.local/share/llm-stack/models/checkpoints/`. They were downloaded from their public Hugging Face repositories at the immutable revisions shown. They are not Ollama models: keeping them in the vLLM model volume serves them through the engine that runs here, and lets one server hold the GPU reservation. See [Ollama on this machine](#ollama-on-this-machine).
 
 | Model | Local directory | Revision | Stored serving weights |
 | --- | --- | --- | --- |
@@ -111,6 +135,8 @@ The GPT-OSS directory deliberately excludes the repository's `original/` and `me
 Do not load either model alongside another resident model. The current local image, `local-llm-vllm:0.30.0-harmony`, derives from the pinned vLLM image through `Dockerfile.serve`. It replaces `openai-harmony` 0.0.8 with `oss-harmony` 0.0.11: the former cannot load the Harmony vocabulary on this ARM64 host, while the latter embeds it. Rebuild this local image when its Dockerfile or the pinned base image changes.
 
 To switch the model used by a direct OpenAI-API client such as Copilot, edit `~/.local/share/llm-stack/.env` to one of these complete configurations. The service has one model at a time; clients should use the `VLLM_SERVED_MODEL_NAME` value (or inspect `/v1/models`) after the service returns.
+
+A switch meant to be routine, as the workload-driven schedule in [ampl009.md](ampl009.md) requires, should keep `VLLM_SERVED_MODEL_NAME` fixed so clients address the same name before and after. Only the name is stable: the rest of the target checkpoint's configuration (tool-call parser, context limit, memory cap) must be applied with it, and client token budgets adjusted to the new context. The per-client re-pointing described in [ampd009.md](ampd009.md) is then needed only when two models are resident at once, which the small supervisory model does by holding its own port.
 
 ```dotenv
 # NVIDIA Qwen3.6-35B-A3B-NVFP4
