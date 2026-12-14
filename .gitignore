@@ -64,6 +64,9 @@ venv/
 # MCP Inspector cache
 inspector/
 
+# Node dependencies (guard for any location, not just the inspector cache)
+node_modules/
+
 # Exclude VS Code workspace files and tools(temporary)
 *.code-workspace
 tools/
