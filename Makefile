@@ -1,4 +1,5 @@
 # SPaDE Project Makefile
+
 # Synthetic Philosophy and Deductive Engineering
 
 # make in a new worktree creates spade.polydb in that worktree (see spade.ldd).
