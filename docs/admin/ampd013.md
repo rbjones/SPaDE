@@ -37,15 +37,35 @@ make rbjhol.ldd
 
 The rules are in `retro/retro.mkf`, which delegates to `retro/maths_egs/maths_egs.mkf` and `retro/np/rbj.mkf`. Both databases are copied into `$PPDIR/bld/db`, which is where stage 3 looks for them.
 
-This stage is stable in normal work and is not repeated. It is what the SPaDE container provides: `build-spade-container.yml` runs `make rbjhol.ldd` at image build time.
+This stage is stable in normal work and is not repeated. It is idempotent because it is keyed on its **output**: the file `$PPDIR/bld/db/rbjhol.polydb` is the target, and the sub-make only runs when that file is absent. It used to be keyed on `rbjhol.ldd`, a gitignored sentinel in the checkout, so a fresh worktree, having no sentinel, repeated all of stage 2 and overwrote the shared databases.
+
+It is what the SPaDE container provides: `build-spade-container.yml` runs `make rbjhol.ldd` at image build time.
 
 ## Stage 3 — the per-checkout database
 
 Work on SPaDE happens in multiple branches and worktrees at once, so each worktree has its own `spade.polydb` in its root, a child of `rbjhol.polydb`. They do not clash.
 
-For this to resolve, the worktree root must be on `PPDATABASEPATH` ahead of `$PPDIR/bld/db`. Sourcing `spade_env.sh` in the worktree root does that. Running `make` in a new worktree creates `spade.polydb` there.
+For this to resolve, the worktree root must be on `PPDATABASEPATH` ahead of `$PPDIR/bld/db`. Sourcing `spade_env.sh` in the worktree root does that.
+
+```sh
+make spade.ldd
+```
+
+Run it from the **root** of the worktree. The database it writes is `spade.polydb` in that root, and it depends on `$PPDIR/bld/db/rbjhol.polydb` itself, so the shared parent is read, never rebuilt. `retro/retro.mkf` no longer has a stage 3 rule, and nothing writes `spade.polydb` into `$PPDIR/bld/db`, as [amms012.md](amms012.md) already required.
 
 `*.polydb` is gitignored, so removing the worktree removes its database.
+
+## Deleting databases
+
+The two levels have different reach, and the targets that delete them are manual only.
+
+| Target | Removes | Effect |
+|---|---|---|
+| `make ppdb-clean` | this worktree's stage 3 files, and `$PPDIR/bld/db/rbjhol.polydb` | stage 2 rebuilds for **every** worktree on next build |
+| `make pa-extraclean`, `kr-extraclean` | also `$PPDIR/bld/db/{maths_egs,rbjhol}.polydb` | as above, plus stage 2 from `hol` |
+| `make clean` | build products under the component directories only | nothing shared |
+
+None of these is part of `clean`. `make rbjhol.ldd` is the way to rebuild the shared parent deliberately. Because stage 3 is keyed on the parent file rather than a sentinel, deleting the parent cannot leave a worktree believing it has an up to date parent.
 
 ## Environment
 
