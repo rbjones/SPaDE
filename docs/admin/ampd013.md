@@ -62,10 +62,12 @@ The two levels have different reach, and the targets that delete them are manual
 | Target | Removes | Effect |
 |---|---|---|
 | `make ppdb-clean` | this worktree's stage 3 files, and `$PPDIR/bld/db/rbjhol.polydb` | stage 2 rebuilds for **every** worktree on next build |
-| `make pa-extraclean`, `kr-extraclean` | also `$PPDIR/bld/db/{maths_egs,rbjhol}.polydb` | as above, plus stage 2 from `hol` |
+| `make pa-extraclean` | the shared `$PPDIR/bld/db/maths_egs.polydb` and `rbjhol.polydb`, and this worktree's `spade.polydb` | as above, plus stage 2 from `hol` |
 | `make clean` | build products under the component directories only | nothing shared |
 
 None of these is part of `clean`. `make rbjhol.ldd` is the way to rebuild the shared parent deliberately. Because stage 3 is keyed on the parent file rather than a sentinel, deleting the parent cannot leave a worktree believing it has an up to date parent.
+
+**Open question.** The one component `extraclean` target that exists, `pa-extraclean`, is the kind of thing a contributor runs from a subdirectory, yet it reaches the shared install: it runs `rm -f $PPDIR/bld/db/maths_egs.polydb $PPDIR/bld/db/rbjhol.polydb ../spade.polydb`, so a build in `docs` forces all of stage 2 again for every worktree. Whether a component target should have that reach is undecided. Until it is, prefer `make clean` in a component directory, and use `ppdb-clean` from a worktree root when a stage 2 rebuild is what you want. (`kr-extraclean` is offered by the pass-through rule but `kr/krci001.mkf` has no `extraclean` target, so it fails; unrelated to databases.)
 
 ## Environment
 
