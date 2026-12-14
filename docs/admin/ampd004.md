@@ -13,6 +13,7 @@ This document describes the mechanics of setting up, managing, and concluding ta
 - [Task Descriptions](#task-descriptions)
 - [Task Setup](#task-setup)
 - [Task Completion](#the-main-checkout)
+- [Ad hoc work](#ad-hoc-work)
 
 ## Meta Task-Descriptions
 
@@ -49,6 +50,24 @@ A task that will change the repository has one branch, one worktree, and the ses
 
 `~/git/SPaDE` stays on `main`.
 Only in exceptional circumstances should changes be made directly in the main checkout. All task-specific work should be conducted in dedicated worktrees.
+
+The exception is emergency repair of a procedure document that is actively obstructing work, and changes needed to unblock a session that cannot wait for a pull request. Anything else goes on a branch.
+
+## Ad hoc work
+
+Not every change to the repository arises from a task description. Typo fixes, build and environment repairs, documentation tidying, and short experiments carried out interactively are examples. This class of work has no task, so it has no task branch.
+
+It is done on the standing branch `rbj`, which has a worktree at `~/git/SPaDE-rbj`. `rbj` belongs to the human host, is cut from `main`, and is created once:
+
+```sh
+git worktree add -b rbj ~/git/SPaDE-rbj main
+```
+
+`rbj` is not subject to the branch lifetime in [Task Setup](#task-setup). It is not deleted when a pull request is finished, and its worktree persists across tasks and sessions.
+
+Completed items reach `main` by pull request, as in [ampd005.md](ampd005.md). Commit to `rbj` and open the pull request while the item is small, so that each pull request remains a single reviewable change. Where an item grows beyond that, or needs independent review on its own terms, cut a task branch from `rbj` and follow the task procedure above; `rbj` acquires the merged result when `main` is next merged into it.
+
+Merge `main` into `rbj` whenever `main` moves. A stale `rbj` turns every later pull request into a merge of unrelated history.
 
 ## Opening a task
 
