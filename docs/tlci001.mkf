@@ -24,7 +24,7 @@ PPDBLDDS = $(PPDBNAMES:=.ldd)
 
 MATHEGPPDBPATH = $(PPDIR)/bld/db/maths_egs.polydb
 BASEPPDBPATH = $(PPDIR)/bld/db/rbjhol.polydb
-SPADEPPDBPATH = $(PPDIR)/bld/db/spade.polydb
+SPADEPPDBPATH = ../spade.polydb
 
 PPDBS = $(MATHEGPPDBPATH) $(BASEPPDBPATH) $(SPADEPPDBPATH) 
 

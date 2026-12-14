@@ -18,14 +18,13 @@ MATHEGPPDBNAME = maths_egs
 BASEPPDBNAME = rbjhol
 SPADEPPDBNAME = spade
 
-PPDBNAMES = $(MATHEGPPDBNAME) $(BASEPPDBNAME) $(SPADEPPDBNAME)
+PPDBNAMES = $(MATHEGPPDBNAME) $(BASEPPDBNAME)
 PPDBLDDS = $(PPDBNAMES:=.ldd)
 
 MATHEGPPDBPATH = $(PPDIR)/bld/db/maths_egs.polydb
 BASEPPDBPATH = $(PPDIR)/bld/db/rbjhol.polydb
-SPADEPPDBPATH = $(PPDIR)/bld/db/spade.polydb
 
-PPDBS = $(MATHEGPPDBPATH) $(BASEPPDBPATH) $(SPADEPPDBPATH) 
+PPDBS = $(MATHEGPPDBPATH) $(BASEPPDBPATH) 
 
 clean:
 	rm -f $(PPDBS) $(PPDBLDDS);cd ..; rm -rf $(PPDBLDDS); cd retro
@@ -48,13 +47,10 @@ $(BASEPPDBNAME).ldd: maths_egs.ldd
 	cp np/$(BASEPPDBNAME).polydb $(PPDIR)/bld/db/
 	touch $(BASEPPDBNAME).ldd
 
-# Then we make the spade.polydb database using rbjhol as parent.
-# This freezes rbjhol. A worktree uses the same name: make there creates
-# that worktree's own spade.polydb as a child of rbjhol (docs/admin/ampd004.md).
-# This target still publishes a bootstrap copy under $(PPDIR)/bld/db.
+# Stage 3, spade.polydb, is not built here. It is built in the root of a SPaDE
+# worktree by that root's Makefile, as a child of rbjhol.polydb, and is never
+# written to $(PPDIR)/bld/db - see docs/admin/ampd013.md and amms012.md.
 
-$(SPADEPPDBNAME).ldd: $(BASEPPDBNAME).ldd
-	pp_make_database -f -p $(BASEPPDBNAME) $(SPADEPPDBNAME)
-	cp $(SPADEPPDBNAME).polydb $(PPDIR)/bld/db/
-	touch $(SPADEPPDBNAME).ldd ../$(SPADEPPDBNAME).ldd
-	
+$(SPADEPPDBNAME).ldd:
+	@echo "error: $@ is built in the root of a SPaDE worktree, not in retro - run 'make $@' there" >&2
+	false
