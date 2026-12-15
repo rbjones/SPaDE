@@ -22,19 +22,10 @@ PYCHECK = krcd014.py
 PYTEST = krte002.py krte003.py krte007.py
 # krte005.py
 
-MATHEGPPDBNAME = maths_egs
-BASEPPDBNAME = rbjhol
+# The database is spade.polydb in the root of the worktree, not here. The load
+# rules in common/rules.mkf depend on it and build it there if it is absent.
 SPADEPPDBNAME = spade
 SPADEHOL4DBNAME = spade
-
-PPDBNAMES = $(MATHEGPPDBNAME) $(BASEPPDBNAME) $(SPADEPPDBNAME)
-PPDBLDDS = $(PPDBNAMES:=.ldd)
-
-MATHEGPPDBPATH = $(PPDIR)/bld/db/maths_egs.polydb
-BASEPPDBPATH = $(PPDIR)/bld/db/rbjhol.polydb
-SPADEPPDBPATH = ../spade.polydb
-
-PPDBS = $(MATHEGPPDBPATH) $(BASEPPDBPATH) $(SPADEPPDBPATH) 
 
 include ../common/rules.mkf
 
@@ -59,7 +50,7 @@ vars:
 	@echo "PPTESTTDD: $(PPTESTTDD)"
 	@echo "PPLDD: $(PPLDD)"
 	@echo "LDDS: $(LDDS)"
-	@echo "PPDBLDDS: $(PPDBLDDS)"
+	@echo "SPADEPPDBNAME: $(SPADEPPDBNAME) (database is ../spade.polydb)"
 
 check: $(PYCHECKCDD) $(H4LDD)
 
