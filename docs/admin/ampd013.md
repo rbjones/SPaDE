@@ -53,21 +53,22 @@ make spade.ldd
 
 Run it from the **root** of the worktree. The database it writes is `spade.polydb` in that root, and it depends on `$PPDIR/bld/db/rbjhol.polydb` itself, so the shared parent is read, never rebuilt. `retro/retro.mkf` no longer has a stage 3 rule, and nothing writes `spade.polydb` into `$PPDIR/bld/db`, as [amms012.md](amms012.md) already required.
 
+You do not have to remember to run it. The load rules in `common/rules.mkf` that run `pp -d spade` have the root's `spade.ldd` as a prerequisite and build it through that, so `make pa-build`, `make kr-test` or `make -C docs test` create the database first if it is absent. Since the prerequisite is a real file rather than an ordering trick, rebuilding the database also invalidates every component `*.ldd` sentinel beneath it, which is correct: a freshly created `spade.polydb` is empty of SPaDE theories.
+
 `*.polydb` is gitignored, so removing the worktree removes its database.
 
 ## Deleting databases
 
-The two levels have different reach, and the targets that delete them are manual only.
-
 | Target | Removes | Effect |
 |---|---|---|
 | `make ppdb-clean` | this worktree's stage 3 files, and `$PPDIR/bld/db/rbjhol.polydb` | stage 2 rebuilds for **every** worktree on next build |
-| `make pa-extraclean` | the shared `$PPDIR/bld/db/maths_egs.polydb` and `rbjhol.polydb`, and this worktree's `spade.polydb` | as above, plus stage 2 from `hol` |
 | `make clean` | build products under the component directories only | nothing shared |
 
-None of these is part of `clean`. `make rbjhol.ldd` is the way to rebuild the shared parent deliberately. Because stage 3 is keyed on the parent file rather than a sentinel, deleting the parent cannot leave a worktree believing it has an up to date parent.
+Nothing else deletes a database. There used to be `extraclean` targets; they have been removed. `pa-extraclean` deleted the shared `maths_egs.polydb` and `rbjhol.polydb` as well as the worktree's own `spade.polydb`, so a build started in `docs` forced all of stage 2 again for every worktree — the variables that named those paths are gone with it, so there is no route left by which a component build reaches the shared install. `make kr-extraclean` never worked: `kr/krci001.mkf` had no such target, only the root's pass-through rule.
 
-**Open question.** The one component `extraclean` target that exists, `pa-extraclean`, is the kind of thing a contributor runs from a subdirectory, yet it reaches the shared install: it runs `rm -f $PPDIR/bld/db/maths_egs.polydb $PPDIR/bld/db/rbjhol.polydb ../spade.polydb`, so a build in `docs` forces all of stage 2 again for every worktree. Whether a component target should have that reach is undecided. Until it is, prefer `make clean` in a component directory, and use `ppdb-clean` from a worktree root when a stage 2 rebuild is what you want. (`kr-extraclean` is offered by the pass-through rule but `kr/krci001.mkf` has no `extraclean` target, so it fails; unrelated to databases.)
+`make clean` in `retro` is the one exception, and it is a manual target in a directory that is not part of `make test`. It still deletes `$PPDIR/bld/db/maths_egs.polydb` and `rbjhol.polydb`, so treat it as `ppdb-clean` and its equivalent.
+
+Because stage 3 is keyed on the parent file rather than a sentinel, deleting the parent cannot leave a worktree believing it has an up to date parent. `make rbjhol.ldd` is the way to rebuild the shared parent deliberately.
 
 ## Environment
 
