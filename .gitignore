@@ -6,6 +6,7 @@
 *.aux
 *.bbl
 *.blg
+*.cdd
 *.dvi
 *.err
 *.fdb_latexmk
@@ -13,6 +14,7 @@
 *.fmt
 *.grm.run
 *.grm.txt
+*.h4dd
 *.hrf
 *.idx
 *.inc
@@ -20,6 +22,7 @@
 *.lof
 *.log
 *.lot
+*.mdd
 *.o
 *.out
 *.pdf
@@ -27,6 +30,7 @@
 *.polydb
 *.ps
 *.rdd
+*.sdd
 *.sid
 *.sig
 *.synctex.gz
@@ -40,6 +44,7 @@
 *.theories
 *.toc
 *.ttd
+*.vdd
 # Archives of various kinds
 *.tar
 *.tgz
@@ -73,3 +78,6 @@ tools/
 
 # space for files not to be tracked by git
 temp/
+
+# SML extracted from the .lp documents by EXTRACTCODE.
+docs/*.sml
