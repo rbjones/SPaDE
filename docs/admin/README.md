@@ -68,6 +68,7 @@ Meanwhile the documentation falls into the following categories:
 - [ampd010.md](ampd010.md) Local agent task execution
 - [ampd011.md](ampd011.md) Task Assignment Procedure for Local LLMs
 - [ampd012.md](ampd012.md) Procedure for Writing Specifications in ProofPower HOL
+- [ampd013.md](ampd013.md) ProofPower databases: build sequence and environment
 
 ## Plans and strategies
 
