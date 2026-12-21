@@ -1,4 +1,4 @@
-# First phase: one medium model, trained for HOL specification and proof
+# First phase tuning: one medium model, trained for HOL specification and proof
 
 This narrows the tuning programme in [ampl008.md](ampl008.md) to a single deliverable, and holds the scheduling machinery in [ampl009.md](ampl009.md) at its present level until the deliverable exists. The phase is complete when a medium-sized model, trained on the ProofPower build and the SPaDE specifications, writes HOL that ProofPower accepts, at a measured rate above the same model untrained.
 
@@ -11,7 +11,7 @@ Two of the project's open questions are answered by the same experiment and by n
 In:
 
 - one base model, medium-sized, chosen from measured baselines per ampl008 Phase 0;
-- the ProofPower build at `$PPDIR` as corpus: the `hol` literate sources for the specification notation, `zed` and `daz` for proof, and `spc001.pp`–`spc005.pp` as metatheory reference;
+- the ProofPower build at `$PPDIR` as corpus: the `hol` literate sources for the specification notation and ProofPower HOL interactive proof, `zed` and `daz` for additional proof, and `spc001.pp`–`spc005.pp` as metatheory reference;
 - the SPaDE specifications in this repository as the target dialect, with whole theories held out;- the `pp-step` session ([amcd005.py](amcd005.py)) as checker and as the source of step trajectories;
 - one LoRA adapter, promoted or rejected by the held-out suite;
 - the serving path, so the trained adapter answers requests on the endpoint.

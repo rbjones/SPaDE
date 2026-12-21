@@ -247,7 +247,62 @@ The local stack configuration is in `~/.local/share/llm-stack/`; user data, data
 
 The vLLM image is pinned by digest. Before changing that digest, rerun the GPU probe and a completion request to confirm GB10 support. The complete local-stack usage notes are maintained in `~/.local/share/llm-stack/README.md`.
 
----
+## Unsloth
+
+The following software required for fine-tuning with sloth:
+
+- nvidia-cuda-toolkit
+
+This came in at version 12.0.140, so I'm instructed to install in an NVIDIA PyTorch container that includes CUDA 13.
+
+```sh
+docker pull nvcr.io/nvidia/pytorch:25.11-py3
+docker run --gpus all --ulimit memlock=-1 -it --ulimit stack=67108864 \
+  --entrypoint /usr/bin/bash --rm nvcr.io/nvidia/pytorch:25.11-py3
+```
+
+Install sloth and its dependencies inside the container:
+
+```sh
+pip install transformers peft hf_transfer "datasets==4.3.0" "trl==0.26.1"
+pip install --no-deps unsloth unsloth_zoo bitsandbytes
+```
+
+To get container ids:
+
+```sh
+docker ps -a
+```
+
+
+To get back into the container:
+
+```sh
+docker run --gpus all --ulimit memlock=-1 -it --ulimit stack=67108864 \
+  --entrypoint /usr/bin/bash --rm unsloth-spark:local
+```
+
+The -rm means that any changes are not saved.
+
+To save changes made in the container, remove the `--rm` flag and optionally mount a local directory to persist data:
+
+```sh
+docker run --gpus all --ulimit memlock=-1 -it --ulimit stack=67108864 \
+  --entrypoint /usr/bin/bash -v $HOME/.local/share/llm-stack:/root/.local/share/llm-stack unsloth-spark:local
+```
+
+## Memory Management
+
+Troubleshooting
+
+Note
+
+DGX Spark uses a Unified Memory Architecture (UMA), which enables dynamic memory sharing between the GPU and CPU. With many applications still updating to take advantage of UMA, you may encounter memory issues even when within the memory capacity of DGX Spark. If that happens, manually flush the buffer cache with:
+
+```sh
+sudo sh -c 'sync; echo 3 > /proc/sys/vm/drop_caches'
+```
+
 
 Document ID: amms010
 Primary authors: Grok Build (Grok 4.7); GitHub Copilot CLI (GPT-5.6 Terra)
