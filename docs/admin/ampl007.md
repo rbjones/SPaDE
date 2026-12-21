@@ -74,6 +74,18 @@ The preliminary recommendation is to leave this adapter untrained while the know
 
 Generating Python from a specification is not one of these two tunes. The Python now in the repository was produced by existing models from informal specifications. A literate specification gives such a model the prose of the requirement and the HOL that formalises it. The first use is to ask for the Python with both in hand. A tune for that translation waits until a trial shows that this is not enough. Where the HOL is constructive, the same cases can be run on both sides, and that comparison is the judge.
 
+## Documenting the process
+
+GPT-6 suggests that every experiment should have a record containing:
+
+- Base model and exact checkpoint revision.
+- Training dataset and version.
+- Training method and parameters.
+- Held-out evaluation results.
+- Regression results on general-purpose tasks.
+- Adapter checkpoint and its relationship to the base model.
+- A decision to promote, reject or repeat.
+
 ---
 
 Document ID: ampl007

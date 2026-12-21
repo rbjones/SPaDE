@@ -1,6 +1,8 @@
-# Task Description — First-phase planning: reconcile the plans and write the task descriptions
+# Fine-Tuning First-Phase Planning
 
 ## Purpose
+
+Reconcile the discussions and proposals for incremental fine-tuning of LLMs in the context of the SPaDE project and translate them into actionable task descriptions for the first training phase, covering installation of necessary software, preparation of training data,  configuration of the training environment, and execution of the training process.
 
 Commission the detailed planning of the first training phase defined in [ampl010.md](ampl010.md): one medium-sized model trained on the ProofPower build and the SPaDE specifications for HOL specification and proof, checked by ProofPower, promoted by a held-out suite.
 
@@ -10,15 +12,15 @@ This note is a briefing for a cloud frontier model with no access to the reasoni
 
 ## Background
 
-SPaDE is a formal knowledge repository with deductive reasoning supported by focal AI. Its logic is HOL, a polymorphic higher-order logic descended from Church's simple theory of types. The hardware is one DGX Spark: a GB10 (Grace Blackwell, `sm_121`), `aarch64`, about 121 GiB of unified memory, modest memory bandwidth, one person's single GPU, intended to be working continuously.
+SPaDE is a formal knowledge repository with deductive reasoning supported by focal AI. Its logic is HOL, a polymorphic higher-order logic descended from Church's simple theory of types, with enhancements originating in Cambridge HOL (now HOL4) replicated in ProofPower, and hol-light, and some minor tweaks specific to SPaDE (T_ex literals, strong infinity). The hardware is one DGX Spark: a GB10 (Grace Blackwell, `sm_121`), `aarch64`, about 121 GiB of unified memory, modest memory bandwidth, one person's single GPU, intended to be working continuously.
 
-The following are settled. Do not reopen them; do silently contradicting them is the failure mode to avoid.
+The following are settled.
 
 **Incremental fine-tuning is the method.** A frozen base checkpoint, one adapter per increment, replay of older data in each round, a fixed regression suite gating promotion, all adapter versions retained for rollback. Full-weight continual training is not the default.
 
 **The verifier replaces the judge.** ProofPower accepts or rejects a script, so a model output does not need a model to grade it. Forgetting is measured as a drop in acceptance on material the base handled. This is what makes an unattended loop trustworthy.
 
-**ProofPower and SPaDE are two harnesses, not one abstraction.** SPaDE shares ProofPower's foundational logic and departs from the LCF paradigm: not implemented in ML, HOL as metalanguage, MCP as interface, and a reasoning interface designed contractually rather than through proof objects. What survives the transition is repository ingestion into logic-level form, the training infrastructure, and the evaluation method. What is disposable is the ProofPower harness beyond checking, and any model trained to emit ML tactics. Store terms, definitions, theorems and dependencies canonically, with tool-specific traces in a separable layer.
+**ProofPower and SPaDE are two harnesses, not one abstraction.** SPaDE shares ProofPower's foundational logic but departs from the LCF paradigm: not implemented in ML, HOL as metalanguage, python and first implementation language, MCP as end interface, and a reasoning interface designed contractually rather than through proof objects. What survives the transition is repository ingestion into logic-level form, the training infrastructure, and the evaluation method. What is disposable is the ProofPower harness beyond checking, and any model trained to emit ML tactics. Store terms, definitions, theorems and dependencies canonically, with tool-specific traces in a separable layer.
 
 **Occupancy.** Work is scheduled to four levels — cloud frontier, large local, medium local workhorse, small local supervisor. The loaded model follows the outstanding workload; model switching is routine, not exceptional. One heavy model at a time; a medium workhorse one at a time, optionally with a small supervisory model beside it. The large model never shares the machine. The measured fact behind this: the current resident large model occupies about 102 GiB of 121 GiB, so any earlier three-tier co-residency plan is void.
 
