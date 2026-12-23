@@ -83,6 +83,7 @@ Meanwhile the documentation falls into the following categories:
 - [ampl008.md](ampl008.md) Continuous ProofPower HOL LLM training research plan
 - [ampl009.md](ampl009.md) LLM specialists for the Spark: training and applying them
 - [ampl010.md](ampl010.md) First phase: one medium model, trained for HOL specification and proof
+- [ampl011.md](ampl011.md) Draft plan: staged fine-tuning starting with minimal-processing CPT
 
 ## Task Descriptions
 
